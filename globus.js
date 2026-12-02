@@ -1779,21 +1779,6 @@
   const rangeCache = new Map();
   let rangeLoadToken = 0;
   let activeGenusItems = null;
-  let genusRangeOwners = new WeakMap();
-  let hoveredGenusRangeItem = null;
-
-  function setGenusRangeHover(item = null) {
-    const next = activeGenusItems?.includes(item) ? item : null;
-    if (next === hoveredGenusRangeItem) return;
-    hoveredGenusRangeItem = next;
-    viewer.scene.requestRender();
-  }
-
-  function genusRangeOpacity(ds) {
-    const owners = genusRangeOwners.get(ds);
-    return activeGenusItems !== null && hoveredGenusRangeItem && owners?.size
-      && !owners.has(hoveredGenusRangeItem) ? 0.5 : 1;
-  }
 
   const rangePoints = viewer.scene.primitives.add(
     new Cesium.PointPrimitiveCollection()
@@ -1998,11 +1983,11 @@
     if (!st) return;
     const fade = { progress: 0 };
     const fillMaterial = new Cesium.ColorMaterialProperty(
-      new Cesium.CallbackProperty(() => st.fill.withAlpha(fade.progress * (st.alpha ?? 0.45) * genusRangeOpacity(ds)), false)
+      new Cesium.CallbackProperty(() => st.fill.withAlpha(fade.progress * (st.alpha ?? 0.45)), false)
     );
     const lineColor = st.outline || st.fill;
     const lineMaterial = new Cesium.ColorMaterialProperty(
-      new Cesium.CallbackProperty(() => lineColor.withAlpha(fade.progress * (st.outlineAlpha ?? 1) * genusRangeOpacity(ds)), false)
+      new Cesium.CallbackProperty(() => lineColor.withAlpha(fade.progress * (st.outlineAlpha ?? 1)), false)
     );
     for (const entity of ds.entities.values) {
       if (entity.polygon) {
@@ -2010,9 +1995,7 @@
         entity.polygon.material = fillMaterial;
         // Split fill pieces must never draw their internal partition edges.
         entity.polygon.outline = role === 'combined' && !!st.outline;
-        if (st.outline) entity.polygon.outlineColor = new Cesium.CallbackProperty(
-          () => st.outline.withAlpha((st.outlineAlpha ?? 1) * genusRangeOpacity(ds)), false
-        );
+        if (st.outline) entity.polygon.outlineColor = st.outline.withAlpha(st.outlineAlpha ?? 1);
         entity.polygon.height = 0;
         entity.polygon.extrudedHeight = 0;
       }
@@ -2035,7 +2018,6 @@
   async function hideRanges() {
     hideGenusCardMapImage(null, true);
     resetGenusMarkerHover(true);
-    genusRangeOwners = new WeakMap();
     viewer.scene.canvas.style.cursor = '';
     document.body.classList.remove('genus-marker-interaction');
     hideRangeHover(true);
@@ -2147,21 +2129,19 @@
     const sources = new Map();
     for (const item of items) for (const key of ['range_native', 'range_hypothetical']) {
       for (const part of rangeSourceParts(item.ranges?.[key])) {
-        if (!sources.has(part.url)) sources.set(part.url, { ...part, key, owners: new Set() });
-        sources.get(part.url).owners.add(item);
+        if (!sources.has(part.url)) sources.set(part.url, { ...part, key });
       }
     }
     const loaded = await Promise.all([...sources.values()].map(async part => ({ ...part, ds: await loadRangeDataSource(part.url) })));
     if (loadToken !== rangeLoadToken) return;
     const startedAt = performance.now();
-    for (const { ds, key, role, owners } of loaded) {
+    for (const { ds, key, role } of loaded) {
       if (!ds) continue;
       if (!viewer.dataSources.contains(ds)) await viewer.dataSources.add(ds);
       if (loadToken !== rangeLoadToken) {
         if (!activeRangeDS.includes(ds) && viewer.dataSources.contains(ds)) viewer.dataSources.remove(ds, false);
         return;
       }
-      genusRangeOwners.set(ds, owners);
       stylePolygonDataSource(ds, key, role, startedAt);
       if (!activeRangeDS.includes(ds)) activeRangeDS.push(ds);
     }
@@ -3116,7 +3096,6 @@ function renderFamilyCards(speciesList = []) {
   }
 
   function resetGenusMarkerHover(immediate = false) {
-    setGenusRangeHover();
     animateGenusMarker(hoveredGenusMarker, false, immediate);
     hoveredGenusMarker = null;
     if (immediate) {
@@ -3158,7 +3137,6 @@ function renderFamilyCards(speciesList = []) {
       hoveredGenusMarker = point;
       animateGenusMarker(point, true);
     }
-    setGenusRangeHover(point.id);
     const canvas = viewer.scene.canvas.getBoundingClientRect();
     pointer.x = canvas.left + position.x;
     pointer.y = canvas.top + position.y;
@@ -3241,7 +3219,6 @@ function renderFamilyCards(speciesList = []) {
       animateGenusMarker(point, true);
     }
     hoveredGenusCard = { card, item, point };
-    setGenusRangeHover(item);
     const request = ++genusCardImageRequest;
     genusCardMapImage.classList.remove('is-entering');
     genusCardMapAvatar.style.visibility = 'hidden';
@@ -3267,12 +3244,6 @@ function renderFamilyCards(speciesList = []) {
       if (!card.contains(event.relatedTarget)) hideGenusCardMapImage(card);
     });
   }
-
-  // Restore area opacity if focus leaves the browser while a genus is hovered.
-  addEventListener('blur', () => {
-    hideGenusCardMapImage(null, true);
-    resetGenusMarkerHover(true);
-  });
 
   // Keep the avatar attached to its geographic marker during camera flights.
   viewer.scene.postRender.addEventListener(updateGenusCardMapImage);
