@@ -1401,14 +1401,14 @@ body.panel-open #globe { transform: none; }
   body.panel-open.range-hover-enabled .info-overlay { pointer-events: none !important; }
 }
 
-/* Genus species markers receive native Cesium hover/click through the backdrop. */
+/* Family/genus species markers receive native Cesium hover/click through the backdrop. */
 @media (min-width: 861px) {
-  body.panel-open.genus-marker-interaction .info-overlay { pointer-events: none !important; }
-  body.genus-marker-interaction #species-tooltip { z-index: 19 !important; pointer-events: none !important; }
+  body.panel-open.group-marker-interaction .info-overlay { pointer-events: none !important; }
+  body.group-marker-interaction #species-tooltip { z-index: 19 !important; pointer-events: none !important; }
 }
 
 /* Card hover uses the original Webflow tooltip avatar without text or card surface. */
-#genus-card-map-image {
+#group-card-map-image {
   position: fixed;
   z-index: 19;
   width: 100px;
@@ -1420,8 +1420,8 @@ body.panel-open #globe { transform: none; }
   transform: scale(.08);
   transform-origin: center;
 }
-#genus-card-map-image[hidden] { display: none; }
-#genus-card-map-image > * {
+#group-card-map-image[hidden] { display: none; }
+#group-card-map-image > * {
   display: block !important;
   width: 100% !important;
   height: 100% !important;
@@ -1433,18 +1433,18 @@ body.panel-open #globe { transform: none; }
   background-position: center;
   background-size: cover;
 }
-@media (max-width: 860px) { #genus-card-map-image { display: none; } }
+@media (max-width: 860px) { #group-card-map-image { display: none; } }
 
-#genus-card-map-image.is-entering {
-  animation: genus-card-image-pop 220ms cubic-bezier(.2, .8, .25, 1) both;
+#group-card-map-image.is-entering {
+  animation: group-card-image-pop 220ms cubic-bezier(.2, .8, .25, 1) both;
 }
-@keyframes genus-card-image-pop {
+@keyframes group-card-image-pop {
   0% { opacity: 0; transform: scale(.08); }
   70% { opacity: 1; transform: scale(1.12); }
   100% { opacity: 1; transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  #genus-card-map-image.is-entering { animation: none; opacity: 1; transform: none; }
+  #group-card-map-image.is-entering { animation: none; opacity: 1; transform: none; }
 }
 
 
