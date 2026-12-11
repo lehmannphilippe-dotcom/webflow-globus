@@ -1778,7 +1778,13 @@
   let currentPrimaryPolygonDS = null;
   const rangeCache = new Map();
   let rangeLoadToken = 0;
-  let activeGenusItems = null;
+  let activeGroupItems = null;
+  let activeGroupPanel = null;
+
+  function groupMarkersVisible() {
+    return activeGroupItems !== null && activeGroupItems.length > 0
+      && (activeGroupPanel === DOM.familyPanel || activeGroupItems.length > 1);
+  }
 
   const rangePoints = viewer.scene.primitives.add(
     new Cesium.PointPrimitiveCollection()
@@ -1879,7 +1885,7 @@
 
   function canHoverRanges() {
     return activeView === 'globe' && speciesDesktop() && inDetailMode
-      && activeGenusItems === null && !!activeSpeciesItem
+      && activeGroupItems === null && !!activeSpeciesItem
       && document.body.classList.contains('panel-open');
   }
 
@@ -2016,10 +2022,10 @@
   }
 
   async function hideRanges() {
-    hideGenusCardMapImage(null, true);
-    resetGenusMarkerHover(true);
+    hideGroupCardMapImage(null, true);
+    resetGroupMarkerHover(true);
     viewer.scene.canvas.style.cursor = '';
-    document.body.classList.remove('genus-marker-interaction');
+    document.body.classList.remove('group-marker-interaction');
     hideRangeHover(true);
     rangeHoverTargets = new WeakMap();
     document.body.classList.remove('range-hover-enabled');
@@ -2108,24 +2114,25 @@
     }
   }
 
-  // Genus panels show ordinary species markers plus only these two area layers.
-  async function showGenusMap(items) {
+  // Family and genus panels share species markers and the same two area layers.
+  async function showGroupMap(items, panelEl) {
     const flightToken = ++speciesFlightToken;
     rememberSpeciesView();
     viewer.camera.cancelFlight();
-    activeGenusItems = items;
+    activeGroupItems = items;
+    activeGroupPanel = panelEl;
     inDetailMode = true;
     hideTooltip();
     const selected = new Set(items);
     for (let i = 0; i < points.length; i++) {
       const point = points.get(i);
-      point.show = items.length > 1 && selected.has(point.id);
+      point.show = groupMarkersVisible() && selected.has(point.id);
     }
     const cleared = hideRanges();
     const loadToken = rangeLoadToken;
     await cleared;
     if (loadToken !== rangeLoadToken || activeView !== 'globe' || !speciesDesktop()) return;
-    document.body.classList.toggle('genus-marker-interaction', items.length > 1);
+    document.body.classList.toggle('group-marker-interaction', groupMarkersVisible());
     const sources = new Map();
     for (const item of items) for (const key of ['range_native', 'range_hypothetical']) {
       for (const part of rangeSourceParts(item.ranges?.[key])) {
@@ -2145,12 +2152,12 @@
       stylePolygonDataSource(ds, key, role, startedAt);
       if (!activeRangeDS.includes(ds)) activeRangeDS.push(ds);
     }
-    if (loadToken === rangeLoadToken && flightToken === speciesFlightToken && activeGenusItems === items) {
-      frameGenusMap();
+    if (loadToken === rangeLoadToken && flightToken === speciesFlightToken && activeGroupItems === items) {
+      frameGroupMap();
     }
   }
 
-  function genusMapPositions() {
+  function groupMapPositions() {
     const positions = speciesRangePositions();
     // Regular species markers are separate from range/fossil spot primitives.
     for (let i = 0; i < points.length; i++) {
@@ -2159,8 +2166,8 @@
     }
     // A one-species genus has no visible marker. If it also has no areas,
     // still use its location to frame the map without drawing a point.
-    if (!positions.length && activeGenusItems?.length === 1) {
-      const location = activeGenusItems[0].location;
+    if (!positions.length && activeGroupItems?.length === 1) {
+      const location = activeGroupItems[0].location;
       if (location?.lng != null && location?.lat != null) {
         const lng = Number(location.lng), lat = Number(location.lat);
         if (Number.isFinite(lng) && Number.isFinite(lat)) positions.push(Cesium.Cartesian3.fromDegrees(lng, lat));
@@ -2169,13 +2176,13 @@
     return positions;
   }
 
-  function frameGenusMap() {
-    if (activeGenusItems === null || activeView !== 'globe' || !speciesDesktop()) return;
-    const positions = genusMapPositions();
+  function frameGroupMap() {
+    if (activeGroupItems === null || activeView !== 'globe' || !speciesDesktop()) return;
+    const positions = groupMapPositions();
     if (!positions.length) return;
     const canvas = viewer.scene.canvas;
     const target = speciesDestination(positions, canvas.clientWidth, canvas.clientHeight,
-      DOM.genusPanel?.offsetWidth || DOM.panelEl?.offsetWidth || 0, viewer.camera.frustum, 1.2);
+      activeGroupPanel?.offsetWidth || DOM.panelEl?.offsetWidth || 0, viewer.camera.frustum, 1.2);
     viewer.camera.cancelFlight();
     viewer.camera.flyTo({ ...target,
       duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : SPECIES_FLIGHT_SECONDS,
@@ -2376,7 +2383,7 @@
     clearTimeout(speciesResizeTimer);
     if (!speciesReturnView || !document.body.classList.contains('panel-open')) return;
     speciesResizeTimer = setTimeout(() => {
-      if (activeGenusItems !== null) frameGenusMap();
+      if (activeGroupItems !== null) frameGroupMap();
       else if (activeSpeciesItem) focusSpecies(activeSpeciesItem);
     }, 200);
   }
@@ -2763,7 +2770,7 @@
     for (const item of [...speciesList].sort(compareSpeciesAlpha)) {
       const card = buildSpeciesCard(item);
       if (card) {
-        bindGenusCardMapHover(card, item);
+        bindGroupCardMapHover(card, item);
         container.appendChild(card);
       }
     }
@@ -2860,7 +2867,10 @@ function renderFamilyCards(speciesList = []) {
 
     for (const item of group.items) {
       const card = buildSpeciesCard(item);
-      if (card) cardsRow.appendChild(card);
+      if (card) {
+        bindGroupCardMapHover(card, item);
+        cardsRow.appendChild(card);
+      }
     }
 
     groupEl.appendChild(cardsRow);
@@ -2878,32 +2888,25 @@ function renderFamilyCards(speciesList = []) {
     DOM.genusPanel?.classList.remove("is-open");
   }
 
-  function finalizeSecondaryPanel(panelEl, cardsEl, genusItems = []) {
+  function finalizeSecondaryPanel(panelEl, cardsEl, speciesItems = []) {
     closeSecondaryPanels();
     resetPanelScroll(panelEl);
     if (cardsEl) cardsEl.scrollLeft = 0;
     panelEl?.classList.add("is-open");
     setPanelOpen(true);
     updateCardRailTitleLayout(cardsEl);
-    if (panelEl === DOM.genusPanel) {
-      void showGenusMap(genusItems).catch(error => console.warn('Gattungsansicht konnte nicht geladen werden', error));
-    } else {
-      activeGenusItems = null;
-      ++speciesFlightToken;
-      viewer.camera.cancelFlight();
-      void hideRanges();
-      inDetailMode = false;
-      setAllPointsVisible(true);
-    }
+    void showGroupMap(speciesItems, panelEl).catch(error =>
+      console.warn('Familien-/Gattungsansicht konnte nicht geladen werden', error));
   }
 
   async function openSpeciesFromCard(item) {
     if (!item) return;
 
-    hideGenusCardMapImage(null, true);
-    resetGenusMarkerHover(true);
+    hideGroupCardMapImage(null, true);
+    resetGroupMarkerHover(true);
     viewer.scene.canvas.style.cursor = '';
-    activeGenusItems = null;
+    activeGroupItems = null;
+    activeGroupPanel = null;
     rememberSpeciesView();
     closeSecondaryPanels();
     hideTooltip();
@@ -2960,7 +2963,7 @@ function renderFamilyCards(speciesList = []) {
     );
     fillFamilyPanel(familyItem, speciesInFamily);
     renderFamilyCards(speciesInFamily);
-    finalizeSecondaryPanel(DOM.familyPanel, DOM.familyCards);
+    finalizeSecondaryPanel(DOM.familyPanel, DOM.familyCards, speciesInFamily);
 
     doubleRAF(() => {
       updateStickyFamilyGenusLink();
@@ -3067,17 +3070,17 @@ function renderFamilyCards(speciesList = []) {
   );
   const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
 
-  // Genus markers reuse the original Webflow species tooltip and species action.
-  let hoveredGenusMarker = null;
-  const genusMarkerSizes = new WeakMap();
-  const genusMarkerAnimations = new Map();
+  // Family/genus markers reuse the original Webflow species tooltip and species action.
+  let hoveredGroupMarker = null;
+  const groupMarkerSizes = new WeakMap();
+  const groupMarkerAnimations = new Map();
 
-  function animateGenusMarker(point, grow, immediate = false) {
+  function animateGroupMarker(point, grow, immediate = false) {
     if (!point) return;
-    if (!genusMarkerSizes.has(point)) genusMarkerSizes.set(point, point.pixelSize);
-    const base = genusMarkerSizes.get(point);
-    cancelAnimationFrame(genusMarkerAnimations.get(point));
-    genusMarkerAnimations.delete(point);
+    if (!groupMarkerSizes.has(point)) groupMarkerSizes.set(point, point.pixelSize);
+    const base = groupMarkerSizes.get(point);
+    cancelAnimationFrame(groupMarkerAnimations.get(point));
+    groupMarkerAnimations.delete(point);
     const target = base * (grow ? 1.5 : 1);
     if (immediate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       point.pixelSize = target;
@@ -3089,164 +3092,165 @@ function renderFamilyCards(speciesList = []) {
       const p = Math.min(1, (performance.now() - started) / 150);
       point.pixelSize = from + (target - from) * (1 - (1 - p) ** 3);
       viewer.scene.requestRender?.();
-      if (p < 1) genusMarkerAnimations.set(point, requestAnimationFrame(tick));
-      else genusMarkerAnimations.delete(point);
+      if (p < 1) groupMarkerAnimations.set(point, requestAnimationFrame(tick));
+      else groupMarkerAnimations.delete(point);
     };
     tick();
   }
 
-  function resetGenusMarkerHover(immediate = false) {
-    animateGenusMarker(hoveredGenusMarker, false, immediate);
-    hoveredGenusMarker = null;
+  function resetGroupMarkerHover(immediate = false) {
+    animateGroupMarker(hoveredGroupMarker, false, immediate);
+    hoveredGroupMarker = null;
     if (immediate) {
-      for (const [point, raf] of genusMarkerAnimations) {
+      for (const [point, raf] of groupMarkerAnimations) {
         cancelAnimationFrame(raf);
-        point.pixelSize = genusMarkerSizes.get(point);
+        point.pixelSize = groupMarkerSizes.get(point);
       }
-      genusMarkerAnimations.clear();
+      groupMarkerAnimations.clear();
     }
   }
 
-  function canUseGenusMarkers() {
-    return activeView === 'globe' && speciesDesktop() && activeGenusItems !== null
-      && activeGenusItems.length > 1 && document.body.classList.contains('panel-open')
+  function canUseGroupMarkers() {
+    return activeView === 'globe' && speciesDesktop() && groupMarkersVisible()
+      && activeGroupPanel?.classList.contains('is-open') && document.body.classList.contains('panel-open')
       && !introActive && !hawaiiFlightActive && !hawaiiFlightPending;
   }
 
-  function pickGenusMarker(position) {
-    if (!canUseGenusMarkers()) return null;
+  function pickGroupMarker(position) {
+    if (!canUseGroupMarkers()) return null;
     // A polygon can be above the point in the pick stack: search all visible hits.
     for (const picked of viewer.scene.drillPick(position, 12)) {
       const point = picked.primitive;
-      if (point?.show && point.id && activeGenusItems.includes(point.id)) return point;
+      if (point?.show && point.id && activeGroupItems.includes(point.id)) return point;
     }
     return null;
   }
 
-  function updateGenusMarkerHover(position) {
-    hideGenusCardMapImage();
-    const point = pickGenusMarker(position);
+  function updateGroupMarkerHover(position) {
+    hideGroupCardMapImage();
+    const point = pickGroupMarker(position);
     if (!point) {
-      resetGenusMarkerHover();
+      resetGroupMarkerHover();
       hideTooltip();
       viewer.scene.canvas.style.cursor = '';
       return;
     }
-    if (hoveredGenusMarker !== point) {
-      animateGenusMarker(hoveredGenusMarker, false);
-      hoveredGenusMarker = point;
-      animateGenusMarker(point, true);
+    if (hoveredGroupMarker !== point) {
+      animateGroupMarker(hoveredGroupMarker, false);
+      hoveredGroupMarker = point;
+      animateGroupMarker(point, true);
     }
     const canvas = viewer.scene.canvas.getBoundingClientRect();
     pointer.x = canvas.left + position.x;
     pointer.y = canvas.top + position.y;
-    showTooltip(point.id, Math.min(innerWidth, canvas.right - (DOM.genusPanel?.offsetWidth || 0)));
+    showTooltip(point.id, Math.min(innerWidth, canvas.right - (activeGroupPanel?.offsetWidth || 0)));
     viewer.scene.canvas.style.cursor = 'pointer';
   }
 
   DOM.globeHost.addEventListener('pointerleave', () => {
-    resetGenusMarkerHover();
+    resetGroupMarkerHover();
     hideTooltip();
     viewer.scene.canvas.style.cursor = '';
   });
 
-  // Hovering a genus card highlights its marker with only the original tooltip avatar.
-  let hoveredGenusCard = null;
-  let genusCardMapImage = null;
-  let genusCardMapAvatar = null;
-  let genusCardImageRequest = 0;
-  const genusCardOccluder = new Cesium.EllipsoidalOccluder(Cesium.Ellipsoid.WGS84);
+  // Hovering a family/genus card highlights its marker with the original tooltip avatar.
+  let hoveredGroupCard = null;
+  let groupCardMapImage = null;
+  let groupCardMapAvatar = null;
+  let groupCardImageRequest = 0;
+  const groupCardOccluder = new Cesium.EllipsoidalOccluder(Cesium.Ellipsoid.WGS84);
 
-  function hideGenusCardMapImage(card = null, immediate = false) {
-    if (!hoveredGenusCard || (card && hoveredGenusCard.card !== card)) return;
-    hoveredGenusCard = null;
-    ++genusCardImageRequest;
-    if (genusCardMapImage) genusCardMapImage.hidden = true;
-    resetGenusMarkerHover(immediate);
+  function hideGroupCardMapImage(card = null, immediate = false) {
+    if (!hoveredGroupCard || (card && hoveredGroupCard.card !== card)) return;
+    hoveredGroupCard = null;
+    ++groupCardImageRequest;
+    if (groupCardMapImage) groupCardMapImage.hidden = true;
+    resetGroupMarkerHover(immediate);
   }
 
-  function updateGenusCardMapImage() {
-    if (!hoveredGenusCard || !genusCardMapImage) return;
-    const { card, point } = hoveredGenusCard;
-    if (!canUseGenusMarkers() || !card.isConnected || !point.show) {
-      hideGenusCardMapImage(null, true);
+  function updateGroupCardMapImage() {
+    if (!hoveredGroupCard || !groupCardMapImage) return;
+    const { card, point } = hoveredGroupCard;
+    if (!canUseGroupMarkers() || !card.isConnected || !point.show) {
+      hideGroupCardMapImage(null, true);
       return;
     }
-    genusCardOccluder.cameraPosition = viewer.camera.positionWC;
+    groupCardOccluder.cameraPosition = viewer.camera.positionWC;
     const screen = Cesium.SceneTransforms.worldToWindowCoordinates(viewer.scene, point.position);
     const canvas = viewer.scene.canvas.getBoundingClientRect();
-    const right = Math.min(innerWidth, canvas.right - (DOM.genusPanel?.offsetWidth || 0)) - 12;
+    const right = Math.min(innerWidth, canvas.right - (activeGroupPanel?.offsetWidth || 0)) - 12;
     const left = Math.max(12, canvas.left + 12), top = Math.max(64, canvas.top + 12);
     const bottom = Math.min(innerHeight - 12, canvas.bottom - 12);
     const x = canvas.left + (screen?.x ?? -Infinity), y = canvas.top + (screen?.y ?? -Infinity);
-    if (!screen || !genusCardOccluder.isPointVisible(point.position) || x < left || x > right || y < top || y > bottom) {
-      genusCardMapImage.hidden = true;
+    if (!screen || !groupCardOccluder.isPointVisible(point.position) || x < left || x > right || y < top || y > bottom) {
+      groupCardMapImage.hidden = true;
       return;
     }
-    const width = genusCardMapImage.offsetWidth || 100;
-    const height = genusCardMapImage.offsetHeight || width;
+    const width = groupCardMapImage.offsetWidth || 100;
+    const height = groupCardMapImage.offsetHeight || width;
     const px = x + 14 + width <= right ? x + 14 : x - width - 14;
-    genusCardMapImage.style.left = `${Math.max(left, Math.min(px, right - width))}px`;
-    genusCardMapImage.style.top = `${Math.max(top, Math.min(y - height + 20, bottom - height))}px`;
-    genusCardMapImage.hidden = false;
+    groupCardMapImage.style.left = `${Math.max(left, Math.min(px, right - width))}px`;
+    groupCardMapImage.style.top = `${Math.max(top, Math.min(y - height + 20, bottom - height))}px`;
+    groupCardMapImage.hidden = false;
   }
 
-  function showGenusCardMapImage(card, item) {
-    if (!canUseGenusMarkers() || !DOM.genusCards?.contains(card) || !DOM.tipImg) return;
+  function showGroupCardMapImage(card, item) {
+    const cards = activeGroupPanel === DOM.familyPanel ? DOM.familyCards : DOM.genusCards;
+    if (!canUseGroupMarkers() || !cards?.contains(card) || !DOM.tipImg) return;
     let point = null;
     for (let i = 0; i < points.length; i++) {
       const candidate = points.get(i);
       if (candidate.show && candidate.id === item) { point = candidate; break; }
     }
     if (!point) return;
-    if (!genusCardMapImage) {
-      genusCardMapImage = document.createElement('div');
-      genusCardMapImage.id = 'genus-card-map-image';
-      genusCardMapImage.hidden = true;
-      genusCardMapImage.setAttribute('aria-hidden', 'true');
-      genusCardMapAvatar = DOM.tipImg.cloneNode(true);
-      for (const element of [genusCardMapAvatar, ...genusCardMapAvatar.querySelectorAll('[id]')]) element.removeAttribute('id');
-      genusCardMapImage.appendChild(genusCardMapAvatar);
-      document.body.appendChild(genusCardMapImage);
+    if (!groupCardMapImage) {
+      groupCardMapImage = document.createElement('div');
+      groupCardMapImage.id = 'group-card-map-image';
+      groupCardMapImage.hidden = true;
+      groupCardMapImage.setAttribute('aria-hidden', 'true');
+      groupCardMapAvatar = DOM.tipImg.cloneNode(true);
+      for (const element of [groupCardMapAvatar, ...groupCardMapAvatar.querySelectorAll('[id]')]) element.removeAttribute('id');
+      groupCardMapImage.appendChild(groupCardMapAvatar);
+      document.body.appendChild(groupCardMapImage);
     }
     const size = DOM.tipImg.offsetWidth || 100;
-    genusCardMapImage.style.width = `${size}px`;
-    genusCardMapImage.style.height = `${size}px`;
+    groupCardMapImage.style.width = `${size}px`;
+    groupCardMapImage.style.height = `${size}px`;
     hideTooltip();
-    if (hoveredGenusMarker !== point) {
-      animateGenusMarker(hoveredGenusMarker, false);
-      hoveredGenusMarker = point;
-      animateGenusMarker(point, true);
+    if (hoveredGroupMarker !== point) {
+      animateGroupMarker(hoveredGroupMarker, false);
+      hoveredGroupMarker = point;
+      animateGroupMarker(point, true);
     }
-    hoveredGenusCard = { card, item, point };
-    const request = ++genusCardImageRequest;
-    genusCardMapImage.classList.remove('is-entering');
-    genusCardMapAvatar.style.visibility = 'hidden';
-    updateGenusCardMapImage();
+    hoveredGroupCard = { card, item, point };
+    const request = ++groupCardImageRequest;
+    groupCardMapImage.classList.remove('is-entering');
+    groupCardMapAvatar.style.visibility = 'hidden';
+    updateGroupCardMapImage();
     const src = item.images?.tooltip || CONFIG.DEFAULT_TOOLTIP_IMG;
     const setImage = url => {
-      if (request !== genusCardImageRequest || hoveredGenusCard?.card !== card) return;
-      U.setWFImage(genusCardMapAvatar, url);
-      genusCardMapAvatar.style.visibility = '';
+      if (request !== groupCardImageRequest || hoveredGroupCard?.card !== card) return;
+      U.setWFImage(groupCardMapAvatar, url);
+      groupCardMapAvatar.style.visibility = '';
       // Restart only when this card's image is ready, never on camera updates.
-      genusCardMapImage.classList.remove('is-entering');
-      void genusCardMapImage.offsetWidth;
-      genusCardMapImage.classList.add('is-entering');
+      groupCardMapImage.classList.remove('is-entering');
+      void groupCardMapImage.offsetWidth;
+      groupCardMapImage.classList.add('is-entering');
     };
     preloadImage(src).then(() => setImage(src)).catch(() => setImage(CONFIG.DEFAULT_TOOLTIP_IMG));
   }
 
-  function bindGenusCardMapHover(card, item) {
-    card.addEventListener('pointerenter', () => showGenusCardMapImage(card, item));
-    card.addEventListener('pointerleave', () => hideGenusCardMapImage(card));
-    card.addEventListener('focusin', () => showGenusCardMapImage(card, item));
+  function bindGroupCardMapHover(card, item) {
+    card.addEventListener('pointerenter', () => showGroupCardMapImage(card, item));
+    card.addEventListener('pointerleave', () => hideGroupCardMapImage(card));
+    card.addEventListener('focusin', () => showGroupCardMapImage(card, item));
     card.addEventListener('focusout', event => {
-      if (!card.contains(event.relatedTarget)) hideGenusCardMapImage(card);
+      if (!card.contains(event.relatedTarget)) hideGroupCardMapImage(card);
     });
   }
 
   // Keep the avatar attached to its geographic marker during camera flights.
-  viewer.scene.postRender.addEventListener(updateGenusCardMapImage);
+  viewer.scene.postRender.addEventListener(updateGroupCardMapImage);
 
   function setAllPointsVisible(visible) {
     for (let i = 0; i < points.length; i++) {
@@ -3279,7 +3283,8 @@ function renderFamilyCards(speciesList = []) {
   }
 
   async function restoreDefaultState() {
-    activeGenusItems = null;
+    activeGroupItems = null;
+    activeGroupPanel = null;
     await hideRanges();
     inDetailMode = false;
     setAllPointsVisible(true);
@@ -3290,12 +3295,12 @@ function renderFamilyCards(speciesList = []) {
     (m) => {
       if (activeView !== 'globe') { hideRangeHover(true); return; }
       if (document.body.classList.contains('panel-open')) {
-        if (activeGenusItems !== null) {
+        if (activeGroupItems !== null) {
           hideRangeHover(true);
-          updateGenusMarkerHover(m.endPosition);
+          updateGroupMarkerHover(m.endPosition);
           return;
         }
-        resetGenusMarkerHover(true);
+        resetGroupMarkerHover(true);
         hideTooltip();
         // Cesium also emits mouse movement for touch drags; taps own their popup.
         if (!rangeUsesTouch() && !rangeTapActive) updateRangeHover(m.endPosition);
@@ -3321,8 +3326,8 @@ function renderFamilyCards(speciesList = []) {
         const hadPopup = rangeTapActive;
         if (updateRangeHover(c.position, true) || hadPopup) return;
       }
-      if (activeGenusItems !== null) {
-        const point = pickGenusMarker(c.position);
+      if (activeGroupItems !== null) {
+        const point = pickGroupMarker(c.position);
         if (point) { await openSpeciesFromCard(point.id); return; }
       }
       const picked = viewer.scene.pick(c.position);
@@ -4498,7 +4503,7 @@ function renderFamilyCards(speciesList = []) {
         } else {
           fillFamilyPanel(entry.item, entry.species);
           renderFamilyCards(entry.species);
-          finalizeSecondaryPanel(DOM.familyPanel, DOM.familyCards);
+          finalizeSecondaryPanel(DOM.familyPanel, DOM.familyCards, entry.species);
         }
       }
     } catch (error) {
