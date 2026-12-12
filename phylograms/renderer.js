@@ -1,8 +1,8 @@
 let instanceCount = 0;
 const mounted = new WeakMap();
 
-/** Render a family dataset; species points expose data-species-id for future tooltips. */
-export function renderPhylogram(container, dataset) {
+/** Render a family dataset; species points expose data-species-id for application tooltips. */
+export function renderPhylogram(container, dataset, options = {}) {
   if (!container || !dataset || !dataset.baum || !Array.isArray(dataset.gruppen)) {
     throw new TypeError('A container and a valid family dataset are required.');
   }
@@ -247,7 +247,21 @@ export function renderPhylogram(container, dataset) {
     const kreis=element('circle',{cx:p.x,cy:p.y,r:4,fill:sp?'none':lebend?'#a3b0de':'#ff5100',stroke:sp?'#ff5100':'none','stroke-width':sp?'1.5':'0',class:'artpunkt artenpunkt',tabindex:'0',role:'img','aria-label':sp ? `${s.name}, unbestimmte Form` : `${s.name}, ausgestorben`});
     if (s.speciesId) kreis.setAttribute('data-species-id', s.speciesId);
     kreis.setAttribute('data-species-name', s.name);
-    const titel=element('title',{},kreis); titel.textContent=s.name;
+    if (!options.onSpeciesEnter) { const titel=element('title',{},kreis); titel.textContent=s.name; }
+    if (s.speciesId && options.onSpeciesEnter) {
+      let pointerInside = false, focused = false, active = false;
+      const update = () => {
+        const next = pointerInside || focused;
+        if (destroyed || next === active) return;
+        active = next;
+        if (active) options.onSpeciesEnter?.(s.speciesId);
+        else options.onSpeciesLeave?.(s.speciesId);
+      };
+      kreis.addEventListener('pointerenter', () => { pointerInside = true; update(); });
+      kreis.addEventListener('pointerleave', () => { pointerInside = false; update(); });
+      kreis.addEventListener('focus', () => { focused = true; update(); });
+      kreis.addEventListener('blur', () => { focused = false; update(); });
+    }
     return {kreis,gattung:s.genus};
   });
   function gattungsWinkel(gattung){
@@ -342,6 +356,21 @@ export function renderPhylogram(container, dataset) {
   document.fonts?.addEventListener?.('loadingdone', scheduleFit);
   const handle = {
     svg,
+    setSpeciesActive(speciesId) {
+      for (const { kreis } of artenPunkte) {
+        const active = !destroyed && speciesId != null && kreis.getAttribute('data-species-id') === speciesId;
+        if (active) kreis.classList.add('is-species-active');
+        else kreis.classList.remove('is-species-active');
+      }
+    },
+    getSpeciesAnchor(speciesId) {
+      if (destroyed) return null;
+      const point = artenPunkte.find(({ kreis }) => kreis.getAttribute('data-species-id') === speciesId)?.kreis;
+      if (!point) return null;
+      const rect = point.getBoundingClientRect();
+      if (![rect.x ?? rect.left, rect.y ?? rect.top, rect.width, rect.height].every(Number.isFinite)) return null;
+      return { x: (rect.x ?? rect.left) + rect.width / 2, y: (rect.y ?? rect.top) + rect.height / 2 };
+    },
     destroy() {
       destroyed = true;
       cancelAnimationFrame(fitFrame);
