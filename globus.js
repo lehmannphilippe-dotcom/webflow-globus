@@ -2609,7 +2609,7 @@
   const familyPresentation = {
     item: null, records: [], open: false, mode: 'map', token: 0,
     width: null, renderer: null, resources: null, datasets: new Map(),
-    ui: null, drag: null, dragFrame: 0, layoutFrame: 0
+    ui: null, drag: null, dragFrame: 0, layoutFrame: 0, motion: []
   };
 
   function familyHasPhylogram(item) {
@@ -2801,21 +2801,55 @@
       console.warn('Familienansicht konnte nicht vollständig geöffnet werden', error));
   }
 
+  // Snapshot interrupted animations before cancelling, so rapid tab changes reverse smoothly.
+  function cancelFamilyPresentationMotion(preserve = true) {
+    for (const { element, animation, properties } of familyPresentation.motion) {
+      if (preserve) {
+        const computed = getComputedStyle(element);
+        for (const property of properties) element.style[property] = computed[property];
+      }
+      animation.cancel();
+    }
+    familyPresentation.motion = [];
+  }
+
+  async function animateFamilyPresentation(visible) {
+    const ui = familyPresentation.ui;
+    if (!ui) return;
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const targets = [
+      [ui.viewport, { opacity: visible ? '1' : '0' }],
+      [ui.surface, { opacity: visible ? '1' : '0', transform: visible ? 'translateX(0px)' : 'translateX(-60px)' }]
+    ];
+    const running = [];
+    for (const [element, target] of targets) {
+      const computed = typeof getComputedStyle === 'function' ? getComputedStyle(element) : element.style;
+      const from = Object.fromEntries(Object.keys(target).map(key => [key, computed[key] || (key === 'opacity' ? '0' : 'translateX(-60px)')]));
+      Object.assign(element.style, target);
+      if (reduced || typeof element.animate !== 'function') continue;
+      const animation = element.animate([from, target], {
+        duration: 320, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'none'
+      });
+      const entry = { element, animation, properties: Object.keys(target) };
+      familyPresentation.motion.push(entry); running.push(entry);
+    }
+    await Promise.all(running.map(({ animation }) => animation.finished.catch(() => {})));
+    familyPresentation.motion = familyPresentation.motion.filter(entry => !running.includes(entry));
+  }
+
   async function setFamilyPresentationView(mode) {
     if (!familyPresentation.open || !DOM.familyPanel?.classList.contains('is-open')) return;
     const treeAvailable = activeView === 'globe' && speciesDesktop() && familyHasPhylogram(familyPresentation.item);
     const next = mode === 'tree' && treeAvailable ? 'tree' : 'map';
     const ui = treeAvailable || familyPresentation.ui ? ensureFamilyPresentationUI() : null;
-    if (familyPresentation.mode === next && (next !== 'tree' || familyPresentation.renderer)) return;
+    if (familyPresentation.mode === next) return;
     const token = ++familyPresentation.token;
-    finishFamilyPanelResize();
-    familyPresentation.renderer?.destroy(); familyPresentation.renderer = null;
+    finishFamilyPanelResize(); cancelFamilyPresentationMotion();
     familyPresentation.mode = next;
     hideGroupCardMapImage(null, true); resetGroupMarkerHover(true); hideTooltip();
-    document.body.classList.toggle('family-tree-open', next === 'tree');
     if (ui) {
-      ui.tabs.hidden = !treeAvailable;
-      ui.viewport.hidden = next !== 'tree'; ui.resizer.hidden = next !== 'tree'; ui.notice.hidden = true;
+      ui.tabs.hidden = !treeAvailable; ui.notice.hidden = true;
+      ui.resizer.hidden = next !== 'tree';
       for (const [key, button] of Object.entries(ui.buttons)) {
         const selected = key === next;
         button.classList.toggle('is-active', selected);
@@ -2823,23 +2857,49 @@
       }
     }
     if (next === 'map') {
+      // Rebuild the map under the fading layer; retain the SVG until the exit finishes.
+      document.body.classList.remove('family-tree-open');
       document.body.style.removeProperty('--family-tree-panel-width');
       syncFamilyPresentationLayout();
-      await showGroupMap(familyPresentation.records, DOM.familyPanel);
+      const exiting = ui && !ui.viewport.hidden ? animateFamilyPresentation(false) : Promise.resolve();
+      const mapReady = showGroupMap(familyPresentation.records, DOM.familyPanel);
+      await Promise.all([exiting, mapReady]);
+      if (token !== familyPresentation.token || !familyPresentation.open) return;
+      familyPresentation.renderer?.destroy(); familyPresentation.renderer = null;
+      if (ui) { ui.viewport.hidden = true; ui.surface.replaceChildren(); }
       return;
     }
     rememberSpeciesView(); ++speciesFlightToken; viewer.camera.cancelFlight();
     activeGroupItems = null; activeGroupPanel = null; inDetailMode = true;
-    void hideRanges(); setAllPointsVisible(false);
-    ui.surface.replaceChildren(); ui.surface.setAttribute('aria-busy', 'true');
+    document.body.classList.add('family-tree-open');
+    if (ui.viewport.hidden) {
+      ui.viewport.style.opacity = '0'; ui.surface.style.opacity = '0';
+      ui.surface.style.transform = 'translateX(-60px)';
+    }
+    ui.viewport.hidden = false;
+    ui.surface.setAttribute('aria-busy', 'true');
     ui.status.textContent = 'Stammbaum wird geladen …'; ui.status.hidden = false;
     setFamilyPanelWidth(familyPresentation.width ?? familyPanelWidthBounds().max);
+    // Background and slide use separate properties; resizing never restarts this motion.
+    const entrance = animateFamilyPresentation(true);
     try {
-      const item = familyPresentation.item;
-      const [module, data] = await Promise.all([loadFamilyPhylogramResources(), loadFamilyPhylogramDataset(item)]);
-      if (token !== familyPresentation.token || !familyTreeIsVisible() || !familyPresentation.open) return;
-      familyPresentation.renderer = module.renderPhylogram(ui.surface, data);
+      if (!familyPresentation.renderer) {
+        const item = familyPresentation.item;
+        const [module, data] = await Promise.all([loadFamilyPhylogramResources(), loadFamilyPhylogramDataset(item)]);
+        if (token !== familyPresentation.token || !familyPresentation.open) return;
+        ui.surface.replaceChildren();
+        familyPresentation.renderer = module.renderPhylogram(ui.surface, data);
+        // On a cold load the background may already be opaque: animate the new drawing too.
+        if (!familyPresentation.motion.some(entry => entry.element === ui.surface)) {
+          ui.surface.style.opacity = '0'; ui.surface.style.transform = 'translateX(-60px)';
+          await animateFamilyPresentation(true);
+        }
+      }
       ui.surface.setAttribute('aria-busy', 'false'); ui.status.hidden = true;
+      await entrance;
+      if (token !== familyPresentation.token || !familyPresentation.open) return;
+      ++speciesFlightToken; viewer.camera.cancelFlight();
+      void hideRanges(); setAllPointsVisible(false);
     } catch (error) {
       if (token !== familyPresentation.token || !familyPresentation.open) return;
       console.warn('Stammbaum konnte nicht geladen werden', error);
@@ -2860,7 +2920,7 @@
   }
 
   function closeFamilyPresentation() {
-    ++familyPresentation.token; finishFamilyPanelResize();
+    ++familyPresentation.token; finishFamilyPanelResize(); cancelFamilyPresentationMotion(false);
     familyPresentation.open = false; familyPresentation.mode = 'map';
     familyPresentation.width = null;
     familyPresentation.renderer?.destroy(); familyPresentation.renderer = null;
