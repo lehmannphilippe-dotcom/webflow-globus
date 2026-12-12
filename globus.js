@@ -2839,7 +2839,7 @@
     familyPresentation.motion = familyPresentation.motion.filter(entry => !running.includes(entry));
   }
 
-  function restoreFamilyMapPanelWidth(fromWidth) {
+  function animateFamilyPanelWidth(fromWidth) {
     const panel = DOM.familyPanel;
     const targetWidth = panel.getBoundingClientRect().width;
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2848,20 +2848,20 @@
     const finished = new Promise(resolve => { finish = resolve; });
     const cleanup = () => {
       clearTimeout(timer);
-      document.body.classList.remove('family-panel-returning', 'family-panel-return-animating');
-      document.body.style.removeProperty('--family-return-panel-width');
+      document.body.classList.remove('family-panel-width-transition', 'family-panel-width-animating');
+      document.body.style.removeProperty('--family-animated-panel-width');
       syncFamilyPresentationLayout();
       finish();
     };
     const animation = { finished, cancel: cleanup };
     const entry = { element: panel, animation, properties: [] };
     familyPresentation.motion.push(entry);
-    document.body.style.setProperty('--family-return-panel-width', `${fromWidth}px`);
-    document.body.classList.add('family-panel-returning');
+    document.body.style.setProperty('--family-animated-panel-width', `${fromWidth}px`);
+    document.body.classList.add('family-panel-width-transition');
     // Establish the start width before changing the destination in the same frame.
     void panel.offsetWidth;
-    document.body.classList.add('family-panel-return-animating');
-    document.body.style.setProperty('--family-return-panel-width', `${targetWidth}px`);
+    document.body.classList.add('family-panel-width-animating');
+    document.body.style.setProperty('--family-animated-panel-width', `${targetWidth}px`);
     timer = setTimeout(cleanup, 700);
     return finished.then(() => {
       familyPresentation.motion = familyPresentation.motion.filter(current => current !== entry);
@@ -2892,7 +2892,7 @@
       // Rebuild the map under the fading layer; retain the SVG until the exit finishes.
       document.body.classList.remove('family-tree-open');
       document.body.style.removeProperty('--family-tree-panel-width');
-      const restoringPanel = restoreFamilyMapPanelWidth(previousPanelWidth);
+      const restoringPanel = animateFamilyPanelWidth(previousPanelWidth);
       syncFamilyPresentationLayout();
       const exiting = ui && !ui.viewport.hidden ? animateFamilyPresentation(false) : Promise.resolve();
       const mapReady = showGroupMap(familyPresentation.records, DOM.familyPanel);
@@ -2914,7 +2914,8 @@
     ui.surface.setAttribute('aria-busy', 'true');
     ui.status.textContent = 'Stammbaum wird geladen …'; ui.status.hidden = false;
     setFamilyPanelWidth(familyPresentation.width ?? familyPanelWidthBounds().max);
-    // Background and slide use separate properties; resizing never restarts this motion.
+    const resizingPanel = animateFamilyPanelWidth(previousPanelWidth);
+    // Keep panel width, drawing and background on the same 700 ms timeline.
     const entrance = animateFamilyPresentation(true);
     try {
       if (!familyPresentation.renderer) {
@@ -2930,7 +2931,7 @@
         }
       }
       ui.surface.setAttribute('aria-busy', 'false'); ui.status.hidden = true;
-      await entrance;
+      await Promise.all([entrance, resizingPanel]);
       if (token !== familyPresentation.token || !familyPresentation.open) return;
       ++speciesFlightToken; viewer.camera.cancelFlight();
       void hideRanges(); setAllPointsVisible(false);
