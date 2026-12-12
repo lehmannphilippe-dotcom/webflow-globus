@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mohoidae – Stammbaum-Test</title><link rel="stylesheet" href="./phylograms.css"><style>html,body{margin:0;width:100%;height:100%;background:#04052a}#phylogram{height:100vh;height:100dvh}#error{color:#fff;font:16px sans-serif;padding:40px}</style></head><body><main id="phylogram" aria-label="Testvisualisierung Mohoidae"></main><p id="error" role="alert" hidden></p><script type="module">
+import {renderPhylogram} from './renderer.js';
+try {
+  const response = await fetch('./families/mohoidae.json');
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  renderPhylogram(document.getElementById('phylogram'), await response.json());
+} catch (error) {
+  document.getElementById('phylogram').hidden = true;
+  const message = document.getElementById('error');
+  message.hidden = false;
+  message.textContent = 'Die Testvisualisierung konnte nicht geladen werden. Bitte über einen lokalen HTTP-Server öffnen. ' + error.message;
+}
+</script></body></html>
