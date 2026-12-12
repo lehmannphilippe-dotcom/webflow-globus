@@ -2661,10 +2661,12 @@
     const viewport = document.createElement('section');
     viewport.id = 'family-phylogram'; viewport.hidden = true;
     viewport.setAttribute('role', 'tabpanel'); viewport.setAttribute('aria-labelledby', buttons.tree.id);
+    const backdrop = document.createElement('div'); backdrop.className = 'family-phylogram-backdrop';
+    backdrop.setAttribute('aria-hidden', 'true');
     const surface = document.createElement('div'); surface.className = 'family-phylogram-surface';
     const status = document.createElement('p'); status.className = 'family-phylogram-status';
     status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
-    viewport.append(surface, status);
+    viewport.append(backdrop, surface, status);
     viewport.addEventListener('click', event => event.stopPropagation());
     const notice = document.createElement('p'); notice.id = 'family-view-notice'; notice.hidden = true;
     notice.setAttribute('role', 'status'); notice.setAttribute('aria-live', 'polite');
@@ -2704,7 +2706,7 @@
       setFamilyPanelWidth(event.key === 'Home' ? bounds.min : event.key === 'End' ? bounds.max : current + (event.key === 'ArrowLeft' ? 20 : -20));
     });
     document.body.append(viewport, tabs, notice, resizer);
-    familyPresentation.ui = { tabs, buttons, viewport, surface, status, notice, resizer };
+    familyPresentation.ui = { tabs, buttons, viewport, backdrop, surface, status, notice, resizer };
     if (typeof ResizeObserver === 'function') new ResizeObserver(scheduleFamilyPresentationLayout).observe(DOM.familyPanel);
     return familyPresentation.ui;
   }
@@ -2818,17 +2820,17 @@
     if (!ui) return;
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const targets = [
-      [ui.viewport, { opacity: visible ? '1' : '0' }],
-      [ui.surface, { opacity: visible ? '1' : '0', transform: visible ? 'translateX(0px)' : 'translateX(-60px)' }]
+      [ui.backdrop, { opacity: visible ? '1' : '0' }],
+      [ui.surface, { transform: visible ? 'translateX(0px)' : 'translateX(-100vw)' }]
     ];
     const running = [];
     for (const [element, target] of targets) {
       const computed = typeof getComputedStyle === 'function' ? getComputedStyle(element) : element.style;
-      const from = Object.fromEntries(Object.keys(target).map(key => [key, computed[key] || (key === 'opacity' ? '0' : 'translateX(-60px)')]));
+      const from = Object.fromEntries(Object.keys(target).map(key => [key, computed[key] || (key === 'opacity' ? '0' : 'translateX(-100vw)')]));
       Object.assign(element.style, target);
       if (reduced || typeof element.animate !== 'function') continue;
       const animation = element.animate([from, target], {
-        duration: 500, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'none'
+        duration: 700, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'none'
       });
       const entry = { element, animation, properties: Object.keys(target) };
       familyPresentation.motion.push(entry); running.push(entry);
@@ -2860,7 +2862,7 @@
     void panel.offsetWidth;
     document.body.classList.add('family-panel-return-animating');
     document.body.style.setProperty('--family-return-panel-width', `${targetWidth}px`);
-    timer = setTimeout(cleanup, 500);
+    timer = setTimeout(cleanup, 700);
     return finished.then(() => {
       familyPresentation.motion = familyPresentation.motion.filter(current => current !== entry);
     });
@@ -2905,8 +2907,8 @@
     activeGroupItems = null; activeGroupPanel = null; inDetailMode = true;
     document.body.classList.add('family-tree-open');
     if (ui.viewport.hidden) {
-      ui.viewport.style.opacity = '0'; ui.surface.style.opacity = '0';
-      ui.surface.style.transform = 'translateX(-60px)';
+      ui.backdrop.style.opacity = '0';
+      ui.surface.style.transform = 'translateX(-100vw)';
     }
     ui.viewport.hidden = false;
     ui.surface.setAttribute('aria-busy', 'true');
@@ -2923,7 +2925,7 @@
         familyPresentation.renderer = module.renderPhylogram(ui.surface, data);
         // On a cold load the background may already be opaque: animate the new drawing too.
         if (!familyPresentation.motion.some(entry => entry.element === ui.surface)) {
-          ui.surface.style.opacity = '0'; ui.surface.style.transform = 'translateX(-60px)';
+          ui.surface.style.transform = 'translateX(-100vw)';
           await animateFamilyPresentation(true);
         }
       }
