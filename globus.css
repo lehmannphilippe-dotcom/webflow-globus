@@ -1872,12 +1872,13 @@ body.panel-open #species-browser { pointer-events: none; }
   z-index: 19; background: #04052a; overflow: hidden;
 }
 #family-phylogram .family-phylogram-surface {
-  position: absolute; top: 80px; left: 0; bottom: 0; right: var(--family-visible-panel-width, 50vw);
+  position: absolute; top: 0; left: 0; bottom: 0; right: var(--family-visible-panel-width, 50vw);
+  box-sizing: border-box; padding: 80px 60px;
   width: auto; height: auto; min-width: 0; min-height: 0;
 }
 #family-phylogram .family-phylogram-status {
-  position: absolute; top: 120px; left: 40px; bottom: 40px;
-  right: calc(var(--family-visible-panel-width, 50vw) + 40px); display: grid; place-items: center;
+  position: absolute; top: 80px; left: 60px; bottom: 80px;
+  right: calc(var(--family-visible-panel-width, 50vw) + 60px); display: grid; place-items: center;
   padding: 0; margin: 0; color: #97b4e4; font: 400 14px/22px "Rubik Variablefont Wght", sans-serif;
   pointer-events: none;
 }
