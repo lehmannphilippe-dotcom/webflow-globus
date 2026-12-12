@@ -1867,12 +1867,17 @@ body.panel-open #species-browser { pointer-events: none; }
 #family-view-tabs button:focus-visible { outline: 2px solid #ff5100; outline-offset: -3px; }
 #family-view-tabs img { display: block; flex: 0 0 32px; width: 32px; height: 32px; max-width: none; margin: 0; }
 #family-phylogram {
-  position: fixed; top: 80px; left: 0; bottom: 0; right: var(--family-visible-panel-width, 50vw);
+  /* The background covers the header too; only the drawing area reserves panel/header space. */
+  position: fixed; inset: 0;
   z-index: 19; background: #04052a; overflow: hidden;
 }
-#family-phylogram .family-phylogram-surface { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+#family-phylogram .family-phylogram-surface {
+  position: absolute; top: 80px; left: 0; bottom: 0; right: var(--family-visible-panel-width, 50vw);
+  width: auto; height: auto; min-width: 0; min-height: 0;
+}
 #family-phylogram .family-phylogram-status {
-  position: absolute; inset: 40px; display: grid; place-items: center;
+  position: absolute; top: 120px; left: 40px; bottom: 40px;
+  right: calc(var(--family-visible-panel-width, 50vw) + 40px); display: grid; place-items: center;
   padding: 0; margin: 0; color: #97b4e4; font: 400 14px/22px "Rubik Variablefont Wght", sans-serif;
   pointer-events: none;
 }
@@ -1890,8 +1895,28 @@ body.panel-open #species-browser { pointer-events: none; }
   }
   body.family-tree-open #family-panel .panel-content { width: 100%; min-width: 0; box-sizing: border-box; }
   body.family-tree-open #family-panel .globe-panel-prose { min-width: 0; max-width: 100%; box-sizing: border-box; }
-  body.family-tree-open .info-overlay { opacity: 0 !important; pointer-events: none !important; }
-  body.family-tree-open #globe { visibility: hidden; }
+  /* Webflow can nest the panels inside the overlay: keep its descendants visible. */
+  body.family-tree-open .info-overlay {
+    z-index: 40 !important; opacity: 1 !important; visibility: visible !important;
+    background: transparent !important; backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important; pointer-events: none !important;
+  }
+  body.family-tree-open #family-panel.is-open {
+    z-index: 40; visibility: visible !important; opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+  /* Inactive detail panels must not show behind the narrowed family panel. */
+  body.family-tree-open #species-panel,
+  body.family-tree-open #genus-panel { visibility: hidden !important; pointer-events: none !important; }
+  body.family-tree-open #globe-brand {
+    display: flex !important; visibility: visible !important; opacity: 1 !important; z-index: 100;
+    left: calc(18px + env(safe-area-inset-left, 0px));
+  }
+  body.family-tree-open #globe-brand .gb-logo {
+    display: block;
+    width: min(406.717px, max(120px, calc(100vw - var(--family-visible-panel-width, 50vw) - 244px)));
+    background-size: contain;
+  }
 }
 #family-panel-resizer {
   position: fixed; top: 0; bottom: 0; right: calc(var(--family-visible-panel-width, 50vw) - 8px);
