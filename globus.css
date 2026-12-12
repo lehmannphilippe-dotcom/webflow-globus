@@ -1848,3 +1848,64 @@ body.panel-open #species-browser { pointer-events: none; }
 }
 #species-browser .tl-transition-stage.is-reverse { z-index: 3; }
 #species-browser .gbv-timeline.is-switching { z-index: 2; }
+
+
+/* Family phylogram: isolated viewport, Figma tabs and an accessible panel separator. */
+#family-view-tabs, #family-view-notice, #family-panel-resizer, #family-phylogram { box-sizing: border-box; }
+#family-view-tabs[hidden], #family-view-notice[hidden], #family-panel-resizer[hidden], #family-phylogram[hidden] { display: none !important; }
+#family-view-tabs {
+  position: fixed; top: 20px; right: calc(var(--family-visible-panel-width, 50vw) + 20px);
+  display: flex; height: 42px; width: 146px; border-radius: 12px; overflow: hidden; z-index: 50;
+}
+#family-view-tabs button {
+  appearance: none; display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box; flex: 0 0 73px; width: 73px; height: 42px;
+  padding: 0; margin: 0; border: 0; border-radius: 0; background: #121740; cursor: pointer;
+}
+#family-view-tabs button.is-active { background: #3f4c80; }
+@media (hover: hover) { #family-view-tabs button:hover { background: #3f4c80; } }
+#family-view-tabs button:focus-visible { outline: 2px solid #ff5100; outline-offset: -3px; }
+#family-view-tabs img { display: block; flex: 0 0 32px; width: 32px; height: 32px; max-width: none; margin: 0; }
+#family-phylogram {
+  position: fixed; top: 80px; left: 0; bottom: 0; right: var(--family-visible-panel-width, 50vw);
+  z-index: 19; background: #04052a; overflow: hidden;
+}
+#family-phylogram .family-phylogram-surface { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+#family-phylogram .family-phylogram-status {
+  position: absolute; inset: 40px; display: grid; place-items: center;
+  padding: 0; margin: 0; color: #97b4e4; font: 400 14px/22px "Rubik Variablefont Wght", sans-serif;
+  pointer-events: none;
+}
+#family-phylogram .family-phylogram-status[hidden] { display: none; }
+#family-view-notice {
+  position: fixed; top: 70px; right: calc(var(--family-visible-panel-width, 50vw) + 20px);
+  z-index: 50; width: min(300px, 35vw); margin: 0; padding: 12px;
+  color: #97b4e4; background: #121740; border-radius: 8px;
+  font: 400 14px/20px "Rubik Variablefont Wght", sans-serif;
+}
+@media (min-width: 861px) {
+  body.family-tree-open #family-panel {
+    width: var(--family-tree-panel-width, min(860px, 50vw)) !important;
+    max-width: 860px !important; min-width: 400px !important;
+  }
+  body.family-tree-open #family-panel .panel-content { width: 100%; min-width: 0; box-sizing: border-box; }
+  body.family-tree-open #family-panel .globe-panel-prose { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  body.family-tree-open .info-overlay { opacity: 0 !important; pointer-events: none !important; }
+  body.family-tree-open #globe { visibility: hidden; }
+}
+#family-panel-resizer {
+  position: fixed; top: 0; bottom: 0; right: calc(var(--family-visible-panel-width, 50vw) - 8px);
+  width: 16px; z-index: 45; cursor: ew-resize; touch-action: none;
+}
+#family-panel-resizer::after {
+  content: ''; position: absolute; left: 7px; top: 0; bottom: 0; width: 2px;
+  background: transparent; transition: background-color 150ms ease;
+}
+#family-panel-resizer:hover::after, #family-panel-resizer:focus-visible::after,
+body.family-panel-resizing #family-panel-resizer::after { background: #7da1da; }
+#family-panel-resizer:focus-visible { outline: none; }
+body.family-panel-resizing, body.family-panel-resizing * { user-select: none !important; cursor: ew-resize !important; }
+@media (max-width: 860px) {
+  #family-view-tabs, #family-view-notice, #family-panel-resizer, #family-phylogram { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { #family-panel-resizer::after { transition: none; } }
