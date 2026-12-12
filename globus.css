@@ -1893,11 +1893,11 @@ body.panel-open #species-browser { pointer-events: none; }
   font: 400 14px/20px "Rubik Variablefont Wght", sans-serif;
 }
 @media (min-width: 861px) {
-  body.family-panel-returning #family-panel {
-    width: var(--family-return-panel-width) !important;
+  body.family-panel-width-transition #family-panel.is-open {
+    width: var(--family-animated-panel-width) !important;
     transition: none;
   }
-  body.family-panel-returning.family-panel-return-animating #family-panel {
+  body.family-panel-width-transition.family-panel-width-animating #family-panel.is-open {
     transition: width 700ms cubic-bezier(0.4, 0, 0.2, 1);
   }
   body.family-tree-open #family-panel {
