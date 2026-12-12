@@ -18,10 +18,14 @@ export function renderPhylogram(container, dataset) {
   container.classList.add('phylogram-view');
   container.replaceChildren(svg);
   let resizeObserver = null;
+  let fitFrame = 0, destroyed = false;
+  const artwork = document.createElementNS(ns, 'g');
+  artwork.setAttribute('class', 'phylogram-artwork');
+  svg.appendChild(artwork);
   const cx=600, cy=605, r=425, outer=486.25, artenRadius=438.125;
   const erweiterung=0.40, startWinkel=Math.PI+erweiterung, endWinkel=-erweiterung;
   const winkelUmfang=startWinkel-endWinkel;
-  const element=(name,attrs,parent=svg)=>{const el=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);parent.appendChild(el);return el};
+  const element=(name,attrs,parent=artwork)=>{const el=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);parent.appendChild(el);return el};
   const polar=(radius,angle)=>({x:cx+radius*Math.cos(angle),y:cy-radius*Math.sin(angle)});
   const path=(v,attrs={})=>element('path',{d:v,fill:'none',...attrs});
   const point=(p)=>`${p.x.toFixed(2)} ${p.y.toFixed(2)}`;
@@ -236,11 +240,7 @@ export function renderPhylogram(container, dataset) {
       linie.setAttribute('d',`M ${point(von)} L ${point(bis)}`);
     });
   }
-  aktualisiereLinienabstand();
-  if(typeof ResizeObserver!=='undefined') {
-    resizeObserver = new ResizeObserver(aktualisiereLinienabstand);
-    resizeObserver.observe(svg);
-  }
+  // Resize handling is installed after drawing, so measurement includes all labels.
   const artenPunkte=all.map(s=>{
     const p=polar(artenRadius,s.angle);
     const lebend=s.status==='lebend', sp=s.status==='sp';
@@ -309,10 +309,44 @@ export function renderPhylogram(container, dataset) {
     segment.flaeche.addEventListener('blur',()=>{segment.fokussiert=false;aktualisieren();});
   });
   element('circle',{cx,cy,r:5,fill:'#a3b0de'});
+  function fitArtwork() {
+    if (destroyed) return;
+    // Measure drawing coordinates, not the old study canvas with its empty margins.
+    // getBBox also includes text/textPath labels. Keep a small stroke safety inset.
+    if (typeof artwork.getBBox === 'function') {
+      try {
+        const box = artwork.getBBox();
+        if ([box.x, box.y, box.width, box.height].every(Number.isFinite) && box.width > 0 && box.height > 0) {
+          const safety = 2;
+          const viewBox = [box.x - safety, box.y - safety, box.width + safety * 2, box.height + safety * 2]
+            .map(value => Math.round(value * 1000) / 1000).join(' ');
+          if (svg.getAttribute('viewBox') !== viewBox) svg.setAttribute('viewBox', viewBox);
+        }
+      } catch {
+        // A hidden/detached SVG may not have measurable bounds yet. The observer retries when shown.
+      }
+    }
+    aktualisiereLinienabstand();
+  }
+  function scheduleFit() {
+    if (destroyed || fitFrame) return;
+    fitFrame = requestAnimationFrame(() => { fitFrame = 0; fitArtwork(); });
+  }
+  fitArtwork();
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(scheduleFit);
+    resizeObserver.observe(svg);
+  }
+  // Font loading can change the visible bounds after the first render.
+  document.fonts?.ready?.then(scheduleFit).catch(() => {});
+  document.fonts?.addEventListener?.('loadingdone', scheduleFit);
   const handle = {
     svg,
     destroy() {
+      destroyed = true;
+      cancelAnimationFrame(fitFrame);
       resizeObserver?.disconnect();
+      document.fonts?.removeEventListener?.('loadingdone', scheduleFit);
       svg.remove();
       if (mounted.get(container) === handle) {
         mounted.delete(container);
