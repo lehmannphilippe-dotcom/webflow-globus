@@ -20,7 +20,11 @@
   Cesium.Ion.defaultAccessToken =
     window.CESIUM_ION_TOKEN || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3ODA4ZDBiOS05M2JlLTQ4NjctYmQ0OS0zM2JjYWVjMzk4NWMiLCJpZCI6MzgyNTE0LCJpYXQiOjE3NjkxNTYzNzR9.ZkLvFesgBl7prhnS8FyQOIQzl0KS8gS_GXjufzsvpRk";
 
+  // Resolve optional modules and icons from the same immutable release as this script.
+  const applicationAssetBase = new URL('.', document.currentScript?.src ||
+    'https://cdn.jsdelivr.net/gh/lehmannphilippe-dotcom/webflow-globus@5edec63ee01f0e997a570c10e332431d00c5f12d/globus.js').href;
   const CONFIG = {
+    ASSET_BASE_URL: applicationAssetBase,
     DATA_URL:
       "https://raw.githubusercontent.com/lehmannphilippe-dotcom/webflow-data/refs/heads/main/extinct_birds_with_ranges.json",
     GENUS_URL:
@@ -2381,8 +2385,10 @@
 
   function scheduleSpeciesReframe() {
     clearTimeout(speciesResizeTimer);
+    if (familyTreeIsVisible()) return;
     if (!speciesReturnView || !document.body.classList.contains('panel-open')) return;
     speciesResizeTimer = setTimeout(() => {
+      if (familyTreeIsVisible()) return;
       if (activeGroupItems !== null) frameGroupMap();
       else if (activeSpeciesItem) focusSpecies(activeSpeciesItem);
     }, 200);
@@ -2596,6 +2602,282 @@
   let inDetailMode = false;
   let GENUS_BY_KEY = new Map();
   let FAMILY_BY_KEY = new Map();
+
+  // =========================================================
+  // FAMILY PRESENTATION — shared map or versioned SVG phylogram
+  // =========================================================
+  const familyPresentation = {
+    item: null, records: [], open: false, mode: 'map', token: 0,
+    width: null, renderer: null, resources: null, datasets: new Map(),
+    ui: null, drag: null, dragFrame: 0, layoutFrame: 0
+  };
+
+  function familyHasPhylogram(item) {
+    const visualization = item?.visualization;
+    return visualization?.type === 'phylogram'
+      && typeof visualization.data === 'string'
+      && /^phylograms\/families\/[a-z0-9_.-]+\.json$/i.test(visualization.data);
+  }
+
+  function familyTreeIsVisible() {
+    return document.body.classList.contains('family-tree-open');
+  }
+
+  function familyPanelWidthBounds() {
+    return { min: 400, max: Math.max(400, Math.min(860, innerWidth / 2)) };
+  }
+
+  function ensureFamilyPresentationUI() {
+    if (familyPresentation.ui || !DOM.familyPanel) return familyPresentation.ui;
+    const tabs = document.createElement('div');
+    tabs.id = 'family-view-tabs'; tabs.hidden = true;
+    tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Familienansicht');
+    const makeTab = (mode, text, file) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.id = `family-view-${mode}`;
+      button.dataset.familyView = mode; button.title = text;
+      button.setAttribute('role', 'tab'); button.setAttribute('aria-label', text);
+      button.setAttribute('aria-controls', mode === 'tree' ? 'family-phylogram' : DOM.globeHost.id);
+      const icon = document.createElement('img');
+      icon.src = new URL(`phylograms/assets/${file}`, CONFIG.ASSET_BASE_URL).href;
+      icon.width = 32; icon.height = 32; icon.alt = ''; icon.setAttribute('aria-hidden', 'true');
+      button.appendChild(icon);
+      button.addEventListener('click', event => { event.stopPropagation(); requestFamilyPresentationView(mode); });
+      button.addEventListener('keydown', event => {
+        const modes = ['tree', 'map'];
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault(); event.stopPropagation();
+        const next = event.key === 'Home' ? 'tree' : event.key === 'End' ? 'map' : modes[1 - modes.indexOf(mode)];
+        familyPresentation.ui.buttons[next].focus();
+        requestFamilyPresentationView(next);
+      });
+      tabs.appendChild(button);
+      return button;
+    };
+    const buttons = {
+      tree: makeTab('tree', 'Stammbaum', 'family-tree.svg'),
+      map: makeTab('map', 'Karte', 'family-map.svg')
+    };
+    const viewport = document.createElement('section');
+    viewport.id = 'family-phylogram'; viewport.hidden = true;
+    viewport.setAttribute('role', 'tabpanel'); viewport.setAttribute('aria-labelledby', buttons.tree.id);
+    const surface = document.createElement('div'); surface.className = 'family-phylogram-surface';
+    const status = document.createElement('p'); status.className = 'family-phylogram-status';
+    status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
+    viewport.append(surface, status);
+    viewport.addEventListener('click', event => event.stopPropagation());
+    const notice = document.createElement('p'); notice.id = 'family-view-notice'; notice.hidden = true;
+    notice.setAttribute('role', 'status'); notice.setAttribute('aria-live', 'polite');
+    const resizer = document.createElement('div'); resizer.id = 'family-panel-resizer'; resizer.hidden = true;
+    resizer.tabIndex = 0; resizer.setAttribute('role', 'separator');
+    resizer.setAttribute('aria-orientation', 'vertical'); resizer.setAttribute('aria-controls', DOM.familyPanel.id);
+    resizer.setAttribute('aria-label', 'Breite des Familienpanels');
+    resizer.title = 'Panelbreite ändern: ziehen oder Pfeiltasten verwenden (mindestens 400 Pixel)';
+    resizer.addEventListener('pointerdown', event => {
+      if (!familyTreeIsVisible() || (event.button != null && event.button !== 0)) return;
+      event.preventDefault(); event.stopPropagation();
+      familyPresentation.drag = { id: event.pointerId, x: event.clientX, width: DOM.familyPanel.getBoundingClientRect().width };
+      document.body.classList.add('family-panel-resizing');
+      resizer.setPointerCapture(event.pointerId);
+    });
+    resizer.addEventListener('pointermove', event => {
+      const drag = familyPresentation.drag;
+      if (!drag || drag.id !== event.pointerId) return;
+      event.preventDefault(); drag.nextWidth = drag.width - (event.clientX - drag.x);
+      if (familyPresentation.dragFrame) return;
+      familyPresentation.dragFrame = requestAnimationFrame(() => {
+        familyPresentation.dragFrame = 0;
+        if (familyPresentation.drag && familyTreeIsVisible()) setFamilyPanelWidth(familyPresentation.drag.nextWidth);
+      });
+    });
+    resizer.addEventListener('pointerup', finishFamilyPanelResize);
+    resizer.addEventListener('pointercancel', finishFamilyPanelResize);
+    resizer.addEventListener('lostpointercapture', finishFamilyPanelResize);
+    resizer.addEventListener('click', event => event.stopPropagation());
+    resizer.addEventListener('dblclick', event => {
+      event.preventDefault(); familyPresentation.width = null; setFamilyPanelWidth(familyPanelWidthBounds().max);
+    });
+    resizer.addEventListener('keydown', event => {
+      if (!familyTreeIsVisible() || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault(); event.stopPropagation();
+      const bounds = familyPanelWidthBounds(), current = DOM.familyPanel.getBoundingClientRect().width;
+      setFamilyPanelWidth(event.key === 'Home' ? bounds.min : event.key === 'End' ? bounds.max : current + (event.key === 'ArrowLeft' ? 20 : -20));
+    });
+    document.body.append(viewport, tabs, notice, resizer);
+    familyPresentation.ui = { tabs, buttons, viewport, surface, status, notice, resizer };
+    if (typeof ResizeObserver === 'function') new ResizeObserver(scheduleFamilyPresentationLayout).observe(DOM.familyPanel);
+    return familyPresentation.ui;
+  }
+
+  function finishFamilyPanelResize(event) {
+    const drag = familyPresentation.drag;
+    if (!drag || (event?.pointerId != null && event.pointerId !== drag.id)) return;
+    if (Number.isFinite(drag.nextWidth) && familyTreeIsVisible()) setFamilyPanelWidth(drag.nextWidth);
+    familyPresentation.drag = null;
+    cancelAnimationFrame(familyPresentation.dragFrame); familyPresentation.dragFrame = 0;
+    document.body.classList.remove('family-panel-resizing');
+    const resizer = familyPresentation.ui?.resizer;
+    if (resizer?.hasPointerCapture(drag.id)) resizer.releasePointerCapture(drag.id);
+  }
+
+  function setFamilyPanelWidth(value) {
+    const bounds = familyPanelWidthBounds();
+    const width = Math.max(bounds.min, Math.min(bounds.max, Number(value) || bounds.max));
+    familyPresentation.width = width;
+    document.body.style.setProperty('--family-tree-panel-width', `${width}px`);
+    const resizer = familyPresentation.ui?.resizer;
+    if (resizer) {
+      resizer.setAttribute('aria-valuemin', String(bounds.min));
+      resizer.setAttribute('aria-valuemax', String(bounds.max));
+      resizer.setAttribute('aria-valuenow', String(Math.round(width)));
+      resizer.setAttribute('aria-valuetext', `${Math.round(width)} Pixel`);
+    }
+    syncFamilyPresentationLayout();
+  }
+
+  function syncFamilyPresentationLayout() {
+    const ui = familyPresentation.ui;
+    if (!ui || !familyPresentation.open) return;
+    const width = DOM.familyPanel.getBoundingClientRect().width;
+    document.body.style.setProperty('--family-visible-panel-width', `${width}px`);
+  }
+
+  function scheduleFamilyPresentationLayout() {
+    if (familyPresentation.layoutFrame || !familyPresentation.open) return;
+    familyPresentation.layoutFrame = requestAnimationFrame(() => {
+      familyPresentation.layoutFrame = 0;
+      if (!familyPresentation.open) return;
+      const available = activeView === 'globe' && speciesDesktop() && familyHasPhylogram(familyPresentation.item);
+      const ui = familyPresentation.ui;
+      if (ui) ui.tabs.hidden = !available;
+      if (!available && familyPresentation.mode === 'tree') {
+        requestFamilyPresentationView('map');
+      } else if (familyTreeIsVisible()) {
+        setFamilyPanelWidth(familyPresentation.width ?? familyPanelWidthBounds().max);
+      } else syncFamilyPresentationLayout();
+    });
+  }
+
+  function loadFamilyPhylogramResources() {
+    if (familyPresentation.resources) return familyPresentation.resources;
+    const stylesheet = new Promise((resolve, reject) => {
+      const existing = document.getElementById('family-phylogram-styles');
+      if (existing?.sheet) { resolve(); return; }
+      const link = existing || document.createElement('link');
+      link.id = 'family-phylogram-styles'; link.rel = 'stylesheet';
+      link.href = new URL('phylograms/phylograms.css', CONFIG.ASSET_BASE_URL).href;
+      link.addEventListener('load', resolve, { once: true });
+      link.addEventListener('error', () => { link.remove(); reject(new Error('Phylogram stylesheet failed')); }, { once: true });
+      if (!existing) document.head.appendChild(link);
+    });
+    const renderer = import(new URL('phylograms/renderer.js', CONFIG.ASSET_BASE_URL).href);
+    const resources = Promise.all([renderer, stylesheet]).then(([module]) => {
+      if (typeof module.renderPhylogram !== 'function') throw new Error('Phylogram renderer unavailable');
+      return module;
+    });
+    familyPresentation.resources = resources;
+    resources.catch(() => { if (familyPresentation.resources === resources) familyPresentation.resources = null; });
+    return resources;
+  }
+
+  function loadFamilyPhylogramDataset(item) {
+    const url = new URL(item.visualization.data, CONFIG.ASSET_BASE_URL).href;
+    if (!familyPresentation.datasets.has(url)) {
+      const pending = fetch(url).then(response => {
+        if (!response.ok) throw new Error(`Phylogram data HTTP ${response.status}`);
+        return response.json();
+      }).then(data => {
+        if (data.familyKey !== item.id) throw new Error('Phylogram family does not match the panel');
+        return data;
+      });
+      familyPresentation.datasets.set(url, pending);
+      pending.catch(() => { if (familyPresentation.datasets.get(url) === pending) familyPresentation.datasets.delete(url); });
+    }
+    return familyPresentation.datasets.get(url);
+  }
+
+  function requestFamilyPresentationView(mode) {
+    void setFamilyPresentationView(mode).catch(error =>
+      console.warn('Familienansicht konnte nicht vollständig geöffnet werden', error));
+  }
+
+  async function setFamilyPresentationView(mode) {
+    if (!familyPresentation.open || !DOM.familyPanel?.classList.contains('is-open')) return;
+    const treeAvailable = activeView === 'globe' && speciesDesktop() && familyHasPhylogram(familyPresentation.item);
+    const next = mode === 'tree' && treeAvailable ? 'tree' : 'map';
+    const ui = treeAvailable || familyPresentation.ui ? ensureFamilyPresentationUI() : null;
+    if (familyPresentation.mode === next && (next !== 'tree' || familyPresentation.renderer)) return;
+    const token = ++familyPresentation.token;
+    finishFamilyPanelResize();
+    familyPresentation.renderer?.destroy(); familyPresentation.renderer = null;
+    familyPresentation.mode = next;
+    hideGroupCardMapImage(null, true); resetGroupMarkerHover(true); hideTooltip();
+    document.body.classList.toggle('family-tree-open', next === 'tree');
+    if (ui) {
+      ui.tabs.hidden = !treeAvailable;
+      ui.viewport.hidden = next !== 'tree'; ui.resizer.hidden = next !== 'tree'; ui.notice.hidden = true;
+      for (const [key, button] of Object.entries(ui.buttons)) {
+        const selected = key === next;
+        button.classList.toggle('is-active', selected);
+        button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1;
+      }
+    }
+    if (next === 'map') {
+      document.body.style.removeProperty('--family-tree-panel-width');
+      syncFamilyPresentationLayout();
+      await showGroupMap(familyPresentation.records, DOM.familyPanel);
+      return;
+    }
+    rememberSpeciesView(); ++speciesFlightToken; viewer.camera.cancelFlight();
+    activeGroupItems = null; activeGroupPanel = null; inDetailMode = true;
+    void hideRanges(); setAllPointsVisible(false);
+    ui.surface.replaceChildren(); ui.surface.setAttribute('aria-busy', 'true');
+    ui.status.textContent = 'Stammbaum wird geladen …'; ui.status.hidden = false;
+    setFamilyPanelWidth(familyPresentation.width ?? familyPanelWidthBounds().max);
+    try {
+      const item = familyPresentation.item;
+      const [module, data] = await Promise.all([loadFamilyPhylogramResources(), loadFamilyPhylogramDataset(item)]);
+      if (token !== familyPresentation.token || !familyTreeIsVisible() || !familyPresentation.open) return;
+      familyPresentation.renderer = module.renderPhylogram(ui.surface, data);
+      ui.surface.setAttribute('aria-busy', 'false'); ui.status.hidden = true;
+    } catch (error) {
+      if (token !== familyPresentation.token || !familyPresentation.open) return;
+      console.warn('Stammbaum konnte nicht geladen werden', error);
+      await setFamilyPresentationView('map');
+      if (familyPresentation.open && familyPresentation.ui && token + 1 === familyPresentation.token) {
+        ui.notice.textContent = 'Der Stammbaum konnte nicht geladen werden. Die Karte wird angezeigt.';
+        ui.notice.hidden = false;
+      }
+    }
+  }
+
+  function openFamilyPresentation(records) {
+    familyPresentation.records = records;
+    familyPresentation.open = true;
+    // A fresh family always starts in its declared default view.
+    familyPresentation.mode = null;
+    requestFamilyPresentationView(familyHasPhylogram(familyPresentation.item) ? 'tree' : 'map');
+  }
+
+  function closeFamilyPresentation() {
+    ++familyPresentation.token; finishFamilyPanelResize();
+    familyPresentation.open = false; familyPresentation.mode = 'map';
+    familyPresentation.width = null;
+    familyPresentation.renderer?.destroy(); familyPresentation.renderer = null;
+    cancelAnimationFrame(familyPresentation.layoutFrame); familyPresentation.layoutFrame = 0;
+    document.body.classList.remove('family-tree-open', 'family-panel-resizing');
+    document.body.style.removeProperty('--family-tree-panel-width');
+    document.body.style.removeProperty('--family-visible-panel-width');
+    const ui = familyPresentation.ui;
+    if (ui) {
+      ui.tabs.hidden = true; ui.viewport.hidden = true; ui.resizer.hidden = true; ui.notice.hidden = true;
+      ui.surface.replaceChildren();
+    }
+  }
+
+  addEventListener('resize', scheduleFamilyPresentationLayout, { passive: true });
+  addEventListener('blur', () => finishFamilyPanelResize());
+
   let activeSpeciesItem = null;
 
   // =========================================================
@@ -2630,6 +2912,7 @@
 
   function fillFamilyPanel(familyItem, speciesList = []) {
     if (!familyItem) return;
+    familyPresentation.item = familyItem;
     setTimelinePanelRecords(speciesList);
 
     const speciesCount = speciesList.length;
@@ -2884,6 +3167,7 @@ function renderFamilyCards(speciesList = []) {
   });
 }
   function closeSecondaryPanels() {
+    closeFamilyPresentation();
     DOM.familyPanel?.classList.remove("is-open");
     DOM.genusPanel?.classList.remove("is-open");
   }
@@ -2895,7 +3179,8 @@ function renderFamilyCards(speciesList = []) {
     panelEl?.classList.add("is-open");
     setPanelOpen(true);
     updateCardRailTitleLayout(cardsEl);
-    void showGroupMap(speciesItems, panelEl).catch(error =>
+    if (panelEl === DOM.familyPanel) openFamilyPresentation(speciesItems);
+    else void showGroupMap(speciesItems, panelEl).catch(error =>
       console.warn('Familien-/Gattungsansicht konnte nicht geladen werden', error));
   }
 
@@ -3111,7 +3396,7 @@ function renderFamilyCards(speciesList = []) {
   }
 
   function canUseGroupMarkers() {
-    return activeView === 'globe' && speciesDesktop() && groupMarkersVisible()
+    return activeView === 'globe' && !familyTreeIsVisible() && speciesDesktop() && groupMarkersVisible()
       && activeGroupPanel?.classList.contains('is-open') && document.body.classList.contains('panel-open')
       && !introActive && !hawaiiFlightActive && !hawaiiFlightPending;
   }
