@@ -1408,7 +1408,7 @@ body.panel-open #globe { transform: none; }
 }
 
 /* Card hover uses the original Webflow tooltip avatar without text or card surface. */
-#group-card-map-image {
+:is(#group-card-map-image, #family-tree-card-image) {
   position: fixed;
   z-index: 19;
   width: 100px;
@@ -1420,8 +1420,8 @@ body.panel-open #globe { transform: none; }
   transform: scale(.08);
   transform-origin: center;
 }
-#group-card-map-image[hidden] { display: none; }
-#group-card-map-image > * {
+:is(#group-card-map-image, #family-tree-card-image)[hidden] { display: none; }
+:is(#group-card-map-image, #family-tree-card-image) > * {
   display: block !important;
   width: 100% !important;
   height: 100% !important;
@@ -1433,9 +1433,9 @@ body.panel-open #globe { transform: none; }
   background-position: center;
   background-size: cover;
 }
-@media (max-width: 860px) { #group-card-map-image { display: none; } }
+@media (max-width: 860px) { :is(#group-card-map-image, #family-tree-card-image) { display: none; } }
 
-#group-card-map-image.is-entering {
+:is(#group-card-map-image, #family-tree-card-image).is-entering {
   animation: group-card-image-pop 220ms cubic-bezier(.2, .8, .25, 1) both;
 }
 @keyframes group-card-image-pop {
@@ -1444,7 +1444,7 @@ body.panel-open #globe { transform: none; }
   100% { opacity: 1; transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  #group-card-map-image.is-entering { animation: none; opacity: 1; transform: none; }
+  :is(#group-card-map-image, #family-tree-card-image).is-entering { animation: none; opacity: 1; transform: none; }
 }
 
 
@@ -1944,3 +1944,11 @@ body.family-panel-resizing, body.family-panel-resizing * { user-select: none !im
   #family-view-tabs, #family-view-notice, #family-panel-resizer, #family-phylogram { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) { #family-panel-resizer::after { transition: none; } }
+
+/* Tree hover: keep the original map tooltip above the drawing, without intercepting input. */
+#family-tree-card-image { z-index: 51; }
+#species-tooltip.family-tree-point-tooltip { position: fixed !important; z-index: 110 !important; pointer-events: none !important; }
+#family-phylogram .artenpunkt.is-species-active { transform: scale(1.4); }
+@media (prefers-reduced-motion: reduce) {
+  #family-phylogram .artenpunkt { transition: none; }
+}
