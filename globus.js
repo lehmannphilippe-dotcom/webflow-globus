@@ -2612,6 +2612,101 @@
     ui: null, drag: null, dragFrame: 0, layoutFrame: 0, motion: []
   };
 
+  // Tree hover shares the original Webflow tooltip and its circular avatar style.
+  let familyTreeHover = null, familyTreeHoverFrame = 0, familyTreeImageToken = 0;
+  let familyTreeAvatar = null, familyTreeAvatarImage = null;
+
+  function clearFamilyTreeHover(card = null) {
+    if (card && familyTreeHover?.card !== card) return;
+    const previous = familyTreeHover;
+    familyTreeHover = null; ++familyTreeImageToken;
+    cancelAnimationFrame(familyTreeHoverFrame); familyTreeHoverFrame = 0;
+    familyPresentation.renderer?.setSpeciesActive?.(null);
+    if (familyTreeAvatar) familyTreeAvatar.hidden = true;
+    if (DOM.tip?.classList.contains('family-tree-point-tooltip')) {
+      hideTooltip(); DOM.tip.classList.remove('family-tree-point-tooltip');
+      const host = previous?.tooltipHost;
+      if (host) {
+        if (previous.tooltipNext?.parentNode === host) host.insertBefore(DOM.tip, previous.tooltipNext);
+        else host.appendChild(DOM.tip);
+      }
+    }
+  }
+
+  function positionFamilyTreeHover() {
+    familyTreeHoverFrame = 0;
+    const hover = familyTreeHover;
+    if (!hover) return;
+    if (!familyPresentation.open || familyPresentation.mode !== 'tree' || !speciesDesktop()
+      || (hover.card && !hover.card.isConnected)) { clearFamilyTreeHover(); return; }
+    const anchor = familyPresentation.renderer?.getSpeciesAnchor?.(hover.item.id);
+    const right = Math.min(innerWidth, DOM.familyPanel.getBoundingClientRect().left) - 12;
+    const visible = anchor && anchor.x >= 0 && anchor.x <= right && anchor.y >= 0 && anchor.y <= innerHeight;
+    const element = hover.card ? familyTreeAvatar : DOM.tip;
+    if (element && visible) {
+      const width = element.offsetWidth || (hover.card ? 100 : 320);
+      const height = element.offsetHeight || (hover.card ? 100 : 180);
+      const x = anchor.x + 14 + width <= right ? anchor.x + 14 : anchor.x - width - 14;
+      element.style.left = `${U.clamp(x, 12, Math.max(12, right - width))}px`;
+      element.style.top = `${U.clamp(hover.card ? anchor.y - height + 20 : anchor.y + 14, 12, Math.max(12, innerHeight - height - 12))}px`;
+    }
+    if (hover.card && familyTreeAvatar) familyTreeAvatar.hidden = !visible;
+    else if (DOM.tip) DOM.tip.style.opacity = visible ? '1' : '0';
+    familyTreeHoverFrame = requestAnimationFrame(positionFamilyTreeHover);
+  }
+
+  function showFamilyTreeHover(item, card = null) {
+    if (!item || familyPresentation.mode !== 'tree' || !familyPresentation.open || !speciesDesktop()) return;
+    if (!familyPresentation.renderer?.getSpeciesAnchor?.(item.id)) return;
+    clearFamilyTreeHover(); hideTooltip();
+    familyTreeHover = { item, card };
+    familyPresentation.renderer.setSpeciesActive(item.id);
+    if (!card) {
+      // Escape possible Webflow stacking/overflow containers, then restore on leave.
+      if (DOM.tip?.parentNode && DOM.tip.parentNode !== document.body) {
+        familyTreeHover.tooltipHost = DOM.tip.parentNode;
+        familyTreeHover.tooltipNext = DOM.tip.nextSibling;
+        document.body.appendChild(DOM.tip);
+      }
+      const anchor = familyPresentation.renderer.getSpeciesAnchor(item.id);
+      const previous = { x: pointer.x, y: pointer.y };
+      pointer.x = anchor.x; pointer.y = anchor.y;
+      DOM.tip?.classList.add('family-tree-point-tooltip');
+      showTooltip(item, DOM.familyPanel.getBoundingClientRect().left);
+      pointer.x = previous.x; pointer.y = previous.y;
+    } else {
+      if (!DOM.tipImg) { clearFamilyTreeHover(); return; }
+      if (!familyTreeAvatar) {
+        familyTreeAvatar = document.createElement('div'); familyTreeAvatar.id = 'family-tree-card-image';
+        familyTreeAvatar.setAttribute('aria-hidden', 'true');
+        familyTreeAvatarImage = DOM.tipImg.cloneNode(true);
+        for (const element of [familyTreeAvatarImage, ...familyTreeAvatarImage.querySelectorAll('[id]')]) element.removeAttribute('id');
+        familyTreeAvatar.appendChild(familyTreeAvatarImage); document.body.appendChild(familyTreeAvatar);
+      }
+      const size = DOM.tipImg.offsetWidth || 100;
+      familyTreeAvatar.style.width = `${size}px`; familyTreeAvatar.style.height = `${size}px`;
+      familyTreeAvatar.classList.remove('is-entering'); familyTreeAvatarImage.style.visibility = 'hidden';
+      const token = ++familyTreeImageToken, src = item.images?.tooltip || CONFIG.DEFAULT_TOOLTIP_IMG;
+      const ready = url => {
+        if (token !== familyTreeImageToken || familyTreeHover?.card !== card) return;
+        U.setWFImage(familyTreeAvatarImage, url); familyTreeAvatarImage.style.visibility = '';
+        familyTreeAvatar.classList.remove('is-entering'); void familyTreeAvatar.offsetWidth;
+        familyTreeAvatar.classList.add('is-entering');
+      };
+      preloadImage(src).then(() => ready(src)).catch(() => ready(CONFIG.DEFAULT_TOOLTIP_IMG));
+    }
+    positionFamilyTreeHover();
+  }
+
+  function familyTreePointEnter(speciesId) {
+    const item = familyPresentation.records.find(record => record.id === speciesId);
+    if (item) showFamilyTreeHover(item);
+  }
+
+  function familyTreePointLeave(speciesId) {
+    if (!familyTreeHover?.card && familyTreeHover?.item.id === speciesId) clearFamilyTreeHover();
+  }
+
   function familyHasPhylogram(item) {
     const visualization = item?.visualization;
     return visualization?.type === 'phylogram'
@@ -2876,7 +2971,7 @@
     if (familyPresentation.mode === next) return;
     const token = ++familyPresentation.token;
     const previousPanelWidth = DOM.familyPanel.getBoundingClientRect().width;
-    finishFamilyPanelResize(); cancelFamilyPresentationMotion();
+    finishFamilyPanelResize(); cancelFamilyPresentationMotion(); clearFamilyTreeHover();
     familyPresentation.mode = next;
     hideGroupCardMapImage(null, true); resetGroupMarkerHover(true); hideTooltip();
     if (ui) {
@@ -2923,7 +3018,9 @@
         const [module, data] = await Promise.all([loadFamilyPhylogramResources(), loadFamilyPhylogramDataset(item)]);
         if (token !== familyPresentation.token || !familyPresentation.open) return;
         ui.surface.replaceChildren();
-        familyPresentation.renderer = module.renderPhylogram(ui.surface, data);
+        familyPresentation.renderer = module.renderPhylogram(ui.surface, data, {
+          onSpeciesEnter: familyTreePointEnter, onSpeciesLeave: familyTreePointLeave
+        });
         // On a cold load the background may already be opaque: animate the new drawing too.
         if (!familyPresentation.motion.some(entry => entry.element === ui.surface)) {
           ui.surface.style.transform = 'translateX(-100vw)';
@@ -2955,7 +3052,7 @@
   }
 
   function closeFamilyPresentation() {
-    ++familyPresentation.token; finishFamilyPanelResize(); cancelFamilyPresentationMotion(false);
+    ++familyPresentation.token; clearFamilyTreeHover(); finishFamilyPanelResize(); cancelFamilyPresentationMotion(false);
     familyPresentation.open = false; familyPresentation.mode = 'map';
     familyPresentation.width = null;
     familyPresentation.renderer?.destroy(); familyPresentation.renderer = null;
@@ -3541,6 +3638,7 @@ function renderFamilyCards(speciesList = []) {
   const groupCardOccluder = new Cesium.EllipsoidalOccluder(Cesium.Ellipsoid.WGS84);
 
   function hideGroupCardMapImage(card = null, immediate = false) {
+    clearFamilyTreeHover(card);
     if (!hoveredGroupCard || (card && hoveredGroupCard.card !== card)) return;
     hoveredGroupCard = null;
     ++groupCardImageRequest;
@@ -3575,6 +3673,9 @@ function renderFamilyCards(speciesList = []) {
   }
 
   function showGroupCardMapImage(card, item) {
+    if (familyPresentation.mode === 'tree' && familyPresentation.open && DOM.familyCards?.contains(card)) {
+      showFamilyTreeHover(item, card); return;
+    }
     const cards = activeGroupPanel === DOM.familyPanel ? DOM.familyCards : DOM.genusCards;
     if (!canUseGroupMarkers() || !cards?.contains(card) || !DOM.tipImg) return;
     let point = null;
