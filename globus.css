@@ -1869,11 +1869,14 @@ body.panel-open #species-browser { pointer-events: none; }
 #family-phylogram {
   /* The background covers the header too; only the drawing area reserves panel/header space. */
   position: fixed; inset: 0;
-  z-index: 19; background: #04052a; overflow: hidden;
+  z-index: 19; background: transparent; overflow: hidden;
+}
+#family-phylogram .family-phylogram-backdrop {
+  position: absolute; inset: 0; background: #04052a; pointer-events: none;
 }
 #family-phylogram .family-phylogram-surface {
   position: absolute; top: 0; left: 0; bottom: 0; right: var(--family-visible-panel-width, 50vw);
-  box-sizing: border-box; padding: 80px 60px;
+  box-sizing: border-box; padding: 80px 60px; background: transparent;
   width: auto; height: auto; min-width: 0; min-height: 0;
 }
 #family-phylogram .family-phylogram-status {
@@ -1895,7 +1898,7 @@ body.panel-open #species-browser { pointer-events: none; }
     transition: none;
   }
   body.family-panel-returning.family-panel-return-animating #family-panel {
-    transition: width 500ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition: width 700ms cubic-bezier(0.4, 0, 0.2, 1);
   }
   body.family-tree-open #family-panel {
     width: var(--family-tree-panel-width, min(860px, 50vw)) !important;
