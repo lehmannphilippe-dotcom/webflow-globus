@@ -2828,7 +2828,7 @@
       Object.assign(element.style, target);
       if (reduced || typeof element.animate !== 'function') continue;
       const animation = element.animate([from, target], {
-        duration: 320, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'none'
+        duration: 500, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'none'
       });
       const entry = { element, animation, properties: Object.keys(target) };
       familyPresentation.motion.push(entry); running.push(entry);
