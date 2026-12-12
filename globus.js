@@ -2837,6 +2837,35 @@
     familyPresentation.motion = familyPresentation.motion.filter(entry => !running.includes(entry));
   }
 
+  function restoreFamilyMapPanelWidth(fromWidth) {
+    const panel = DOM.familyPanel;
+    const targetWidth = panel.getBoundingClientRect().width;
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!speciesDesktop() || reduced || Math.abs(fromWidth - targetWidth) < 1) return Promise.resolve();
+    let finish, timer;
+    const finished = new Promise(resolve => { finish = resolve; });
+    const cleanup = () => {
+      clearTimeout(timer);
+      document.body.classList.remove('family-panel-returning', 'family-panel-return-animating');
+      document.body.style.removeProperty('--family-return-panel-width');
+      syncFamilyPresentationLayout();
+      finish();
+    };
+    const animation = { finished, cancel: cleanup };
+    const entry = { element: panel, animation, properties: [] };
+    familyPresentation.motion.push(entry);
+    document.body.style.setProperty('--family-return-panel-width', `${fromWidth}px`);
+    document.body.classList.add('family-panel-returning');
+    // Establish the start width before changing the destination in the same frame.
+    void panel.offsetWidth;
+    document.body.classList.add('family-panel-return-animating');
+    document.body.style.setProperty('--family-return-panel-width', `${targetWidth}px`);
+    timer = setTimeout(cleanup, 500);
+    return finished.then(() => {
+      familyPresentation.motion = familyPresentation.motion.filter(current => current !== entry);
+    });
+  }
+
   async function setFamilyPresentationView(mode) {
     if (!familyPresentation.open || !DOM.familyPanel?.classList.contains('is-open')) return;
     const treeAvailable = activeView === 'globe' && speciesDesktop() && familyHasPhylogram(familyPresentation.item);
@@ -2844,6 +2873,7 @@
     const ui = treeAvailable || familyPresentation.ui ? ensureFamilyPresentationUI() : null;
     if (familyPresentation.mode === next) return;
     const token = ++familyPresentation.token;
+    const previousPanelWidth = DOM.familyPanel.getBoundingClientRect().width;
     finishFamilyPanelResize(); cancelFamilyPresentationMotion();
     familyPresentation.mode = next;
     hideGroupCardMapImage(null, true); resetGroupMarkerHover(true); hideTooltip();
@@ -2860,13 +2890,15 @@
       // Rebuild the map under the fading layer; retain the SVG until the exit finishes.
       document.body.classList.remove('family-tree-open');
       document.body.style.removeProperty('--family-tree-panel-width');
+      const restoringPanel = restoreFamilyMapPanelWidth(previousPanelWidth);
       syncFamilyPresentationLayout();
       const exiting = ui && !ui.viewport.hidden ? animateFamilyPresentation(false) : Promise.resolve();
       const mapReady = showGroupMap(familyPresentation.records, DOM.familyPanel);
-      await Promise.all([exiting, mapReady]);
+      await Promise.all([exiting, restoringPanel, mapReady]);
       if (token !== familyPresentation.token || !familyPresentation.open) return;
       familyPresentation.renderer?.destroy(); familyPresentation.renderer = null;
       if (ui) { ui.viewport.hidden = true; ui.surface.replaceChildren(); }
+      if (Math.abs(previousPanelWidth - DOM.familyPanel.getBoundingClientRect().width) >= 1) frameGroupMap();
       return;
     }
     rememberSpeciesView(); ++speciesFlightToken; viewer.camera.cancelFlight();
