@@ -1865,7 +1865,7 @@ body.panel-open #species-browser { pointer-events: none; }
 #group-view-toggle {
   appearance: none; display: flex; align-items: center; gap: 8px;
   height: 44px; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer;
-  color: #ff5100; font: 500 14px/18px "Rubik Variablefont Wght", Rubik, sans-serif;
+  color: #97b4e4; font: 400 14px/18px "Rubik Variablefont Wght", Rubik, sans-serif;
   white-space: nowrap;
 }
 #group-view-toggle:focus-visible { outline: 2px solid #ff5100; outline-offset: 4px; border-radius: 22px; }
@@ -1873,9 +1873,11 @@ body.panel-open #species-browser { pointer-events: none; }
 #group-view-toggle img { position: absolute; top: 0; left: 0; display: block; width: 44px; height: 44px; max-width: none; }
 #group-view-toggle .group-view-hover { opacity: 0; }
 @media (hover: hover) {
+  #group-view-toggle:hover .group-view-label { color: #ff5100; text-decoration: underline; }
   #group-view-toggle:hover .group-view-hover { opacity: 1; }
   #group-view-toggle:hover .group-view-default { opacity: 0; }
 }
+#group-view-toggle:focus-visible .group-view-label { color: #ff5100; text-decoration: underline; }
 #group-view-toggle:focus-visible .group-view-hover { opacity: 1; }
 #group-view-toggle:focus-visible .group-view-default { opacity: 0; }
 #family-phylogram {
