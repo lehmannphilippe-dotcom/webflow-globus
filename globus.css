@@ -1856,6 +1856,11 @@ body.panel-open #species-browser { pointer-events: none; }
 #family-view-tabs {
   position: fixed; top: 14px; right: calc(var(--family-visible-panel-width, 50vw) + 20px);
   display: flex; height: 44px; width: max-content; z-index: 50;
+  opacity: 0; transform: translateX(24px); pointer-events: none;
+  transition: opacity 300ms ease, transform 300ms ease;
+}
+#family-view-tabs.is-visible {
+  opacity: 1; transform: translateX(0); pointer-events: auto;
 }
 #group-view-toggle {
   appearance: none; display: flex; align-items: center; gap: 8px;
@@ -1957,4 +1962,8 @@ body.family-panel-resizing, body.family-panel-resizing * { user-select: none !im
 #family-phylogram .artenpunkt.is-species-active { transform: scale(1.4); }
 @media (prefers-reduced-motion: reduce) {
   #family-phylogram .artenpunkt { transition: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #family-view-tabs { transition: none; }
 }
