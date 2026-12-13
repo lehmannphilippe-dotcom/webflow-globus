@@ -26,7 +26,7 @@
 .phylogram-view .abspaltungszeit { font-size: 10px; fill: #a3b0de; }
 .phylogram-view .gattungsflaeche:focus, .phylogram-view .gruppensteuerung:focus { outline: none; }
 .phylogram-view .gattungsflaeche:focus-visible, .phylogram-view .gruppensteuerung:focus-visible, .phylogram-view circle.artpunkt:focus-visible { outline: 2px solid #bbc8f3; outline-offset: 3px; }
-.phylogram-view circle.artpunkt { pointer-events: all; cursor: help; }
+.phylogram-view circle.artpunkt { pointer-events: all; cursor: pointer; }
 .phylogram-view .inselname { font-size: 10px; fill: #c1cbed; pointer-events: none; }
 .phylogram-view .zeitkontur-weich { font-size: 10px; fill: #12173a; stroke: #12173a; stroke-width: 3px; stroke-linejoin: round; paint-order: stroke fill; pointer-events: none; }
 .phylogram-view circle.artenpunkt { pointer-events: all; transform-box: fill-box; transform-origin: center; transition: transform 150ms ease; }
@@ -38,3 +38,4 @@
 /* Beschriftungen auf ihren Kreisbahnen gegen globale Seitenstile absichern. */
 .phylogram-view text.genus { dominant-baseline: alphabetic; text-anchor: middle; }
 .phylogram-view text.inselname { dominant-baseline: alphabetic; text-anchor: start; }
+
