@@ -37,12 +37,6 @@
                 "alter": 2.33,
                 "kinder": [
                   {
-                    "id": "Paroreo­myza flammea",
-                    "gruppe": "Creepers",
-                    "status": "ausgestorben",
-                    "unsicher": "ausgestorben oder wahrscheinlich ausgestorben"
-                  },
-                  {
                     "id": "Paroreomyza maculata",
                     "gruppe": "Creepers",
                     "status": "ausgestorben",
