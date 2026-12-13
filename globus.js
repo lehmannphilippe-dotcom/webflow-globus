@@ -2732,6 +2732,28 @@
     return { min: 400, max: Math.max(400, Math.min(860, innerWidth / 2)) };
   }
 
+  function setPresentationButtonVisible(visible) {
+    const ui = familyPresentation.ui;
+    if (!ui || ui.buttonVisible === visible) return;
+    ui.buttonVisible = visible;
+    clearTimeout(ui.buttonTimer);
+    ui.buttonTimer = 0;
+    if (visible) {
+      ui.tabs.hidden = false;
+      // Establish the hidden start state only when the button is entering.
+      void ui.tabs.offsetWidth;
+      ui.tabs.classList.add('is-visible');
+    } else {
+      ui.tabs.classList.remove('is-visible');
+      const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) ui.tabs.hidden = true;
+      else ui.buttonTimer = setTimeout(() => {
+        ui.buttonTimer = 0;
+        if (!ui.buttonVisible) ui.tabs.hidden = true;
+      }, 300);
+    }
+  }
+
   function ensureFamilyPresentationUI() {
     if (familyPresentation.ui || !presentationPanel()) return familyPresentation.ui;
     const tabs = document.createElement('div');
@@ -2756,7 +2778,13 @@
     const status = document.createElement('p'); status.className = 'family-phylogram-status';
     status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
     viewport.append(backdrop, surface, status);
-    viewport.addEventListener('click', event => event.stopPropagation());
+    viewport.addEventListener('click', event => {
+      event.stopPropagation();
+      // Match an empty-map click: close the group and restore the full globe.
+      if (familyPresentation.open && familyPresentation.mode === 'tree') {
+        void closeAllPanels().catch(error => console.warn('Kartenansicht konnte nicht wiederhergestellt werden', error));
+      }
+    });
     const notice = document.createElement('p'); notice.id = 'family-view-notice'; notice.hidden = true;
     notice.setAttribute('role', 'status'); notice.setAttribute('aria-live', 'polite');
     const resizer = document.createElement('div'); resizer.id = 'family-panel-resizer'; resizer.hidden = true;
@@ -2797,7 +2825,7 @@
       setFamilyPanelWidth(event.key === 'Home' ? bounds.min : event.key === 'End' ? bounds.max : current + (event.key === 'ArrowLeft' ? 20 : -20));
     });
     document.body.append(viewport, tabs, notice, resizer);
-    familyPresentation.ui = { tabs, button, label, normalIcon, hoverIcon, viewport, backdrop, surface, status, notice, resizer };
+    familyPresentation.ui = { tabs, button, label, normalIcon, hoverIcon, viewport, backdrop, surface, status, notice, resizer, buttonVisible: false, buttonTimer: 0 };
     if (typeof ResizeObserver === 'function') {
       const observer = new ResizeObserver(scheduleFamilyPresentationLayout);
       for (const panel of [DOM.familyPanel, DOM.genusPanel]) if (panel) observer.observe(panel);
@@ -2845,7 +2873,7 @@
       if (!familyPresentation.open) return;
       const available = activeView === 'globe' && speciesDesktop() && familyHasPhylogram(familyPresentation.item);
       const ui = familyPresentation.ui;
-      if (ui) ui.tabs.hidden = !available;
+      if (ui) setPresentationButtonVisible(available);
       if (!available && familyPresentation.mode === 'tree') {
         requestFamilyPresentationView('map');
       } else if (familyTreeIsVisible()) {
@@ -2980,7 +3008,7 @@
     familyPresentation.mode = next;
     hideGroupCardMapImage(null, true); resetGroupMarkerHover(true); hideTooltip();
     if (ui) {
-      ui.tabs.hidden = !treeAvailable; ui.notice.hidden = true;
+      setPresentationButtonVisible(treeAvailable); ui.notice.hidden = true;
       ui.resizer.hidden = next !== 'tree';
       const target = next === 'tree' ? 'map' : 'tree';
       const text = target === 'tree' ? 'Stammbaum' : 'Karte';
@@ -3050,7 +3078,7 @@
     }
   }
 
-  function openFamilyPresentation(records, panel = DOM.familyPanel) {
+  function openFamilyPresentation(records, panel = DOM.familyPanel, initial = {}) {
     familyPresentation.panel = panel;
     familyPresentation.kind = panel === DOM.genusPanel ? 'genus' : 'family';
     panel?.classList.add('phylogram-panel');
@@ -3059,7 +3087,8 @@
     familyPresentation.open = true;
     // Every group starts on its map; the button opens the optional tree.
     familyPresentation.mode = null;
-    requestFamilyPresentationView('map');
+    familyPresentation.width = initial.width ?? null;
+    requestFamilyPresentationView(initial.mode === 'tree' ? 'tree' : 'map');
   }
 
   function closeFamilyPresentation() {
@@ -3074,7 +3103,8 @@
     document.body.style.removeProperty('--family-visible-panel-width');
     const ui = familyPresentation.ui;
     if (ui) {
-      ui.tabs.hidden = true; ui.viewport.hidden = true; ui.resizer.hidden = true; ui.notice.hidden = true;
+      setPresentationButtonVisible(false);
+      ui.viewport.hidden = true; ui.resizer.hidden = true; ui.notice.hidden = true;
       ui.surface.replaceChildren();
     }
   }
@@ -3377,14 +3407,14 @@ function renderFamilyCards(speciesList = []) {
     DOM.genusPanel?.classList.remove("is-open");
   }
 
-  function finalizeSecondaryPanel(panelEl, cardsEl, speciesItems = []) {
+  function finalizeSecondaryPanel(panelEl, cardsEl, speciesItems = [], presentation = {}) {
     closeSecondaryPanels();
     resetPanelScroll(panelEl);
     if (cardsEl) cardsEl.scrollLeft = 0;
     panelEl?.classList.add("is-open");
     setPanelOpen(true);
     updateCardRailTitleLayout(cardsEl);
-    openFamilyPresentation(speciesItems, panelEl);
+    openFamilyPresentation(speciesItems, panelEl, presentation);
   }
 
   async function openSpeciesFromCard(item) {
@@ -3445,13 +3475,16 @@ function renderFamilyCards(speciesList = []) {
 
     const familyItem = FAMILY_BY_KEY.get(familyKey);
     if (!familyItem) return;
+    const inheritTree = familyPresentation.open && familyPresentation.kind === 'genus'
+      && familyPresentation.mode === 'tree' && familyPresentation.item?.family_key === familyKey;
+    const presentation = inheritTree ? { mode: 'tree', width: familyPresentation.width } : {};
 
     const speciesInFamily = ALL.filter(
       (x) => x?.taxonomy?.family_key === familyKey
     );
     fillFamilyPanel(familyItem, speciesInFamily);
     renderFamilyCards(speciesInFamily);
-    finalizeSecondaryPanel(DOM.familyPanel, DOM.familyCards, speciesInFamily);
+    finalizeSecondaryPanel(DOM.familyPanel, DOM.familyCards, speciesInFamily, presentation);
 
     doubleRAF(() => {
       updateStickyFamilyGenusLink();
