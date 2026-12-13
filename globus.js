@@ -2791,7 +2791,6 @@
     resizer.tabIndex = 0; resizer.setAttribute('role', 'separator');
     resizer.setAttribute('aria-orientation', 'vertical'); resizer.setAttribute('aria-controls', presentationPanel().id);
     resizer.setAttribute('aria-label', 'Breite des Informationspanels');
-    resizer.title = 'Panelbreite ändern: ziehen oder Pfeiltasten verwenden (mindestens 400 Pixel)';
     resizer.addEventListener('pointerdown', event => {
       if (!familyTreeIsVisible() || (event.button != null && event.button !== 0)) return;
       event.preventDefault(); event.stopPropagation();
@@ -3012,7 +3011,7 @@
       ui.resizer.hidden = next !== 'tree';
       const target = next === 'tree' ? 'map' : 'tree';
       const text = target === 'tree' ? 'Stammbaum' : 'Karte';
-      ui.label.textContent = text; ui.button.title = text;
+      ui.label.textContent = text;
       ui.button.setAttribute('aria-label', `${text} anzeigen`);
       ui.button.setAttribute('aria-expanded', String(next === 'tree'));
       ui.normalIcon.src = new URL(`phylograms/assets/view-${target}.svg`, CONFIG.ASSET_BASE_URL).href;
