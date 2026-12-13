@@ -105,7 +105,7 @@ export function renderPhylogram(container, dataset, options = {}) {
     if(radius<=0 || radius>=r) return;
     const tiefe=Math.min(14,radius*0.95);
     const bandStart=startWinkel+Math.asin(tiefe/radius);
-    const text=bogenLabel(radius,bandStart,endWinkel,e.name,{class:'svg-text inselname','text-anchor':'start'});
+    const text=bogenLabel(radius,bandStart,endWinkel,e.name,{class:'svg-text inselname','text-anchor':'start',dy:'0.35em'});
     text.querySelector('textPath').setAttribute('startOffset','0');
   });
   // Jedes Segment erhält mindestens Platz für seinen Gattungsnamen.
@@ -166,7 +166,7 @@ export function renderPhylogram(container, dataset, options = {}) {
       gruppenHintergrund.appendChild(hintergrund);
       const flaeche=band(r+26.25,r+56.25,start,ende,{fill:gattungsFarbe,class:'gattungsflaeche',tabindex:'0',role:'button','aria-label':`Gattung ${gen.name} hervorheben`});
       gattungsSegmente.push({flaeche,hintergrund,start,ende,innenRadius:verlaufInnen,beginn,index:gattungsIndex,gattung:gen});
-      if(beschrifteteSegmente.get(gen.name)===gen) bogenLabel(r+41.25,start,ende,gen.name,{class:'svg-text genus'});
+      if(beschrifteteSegmente.get(gen.name)===gen) bogenLabel(r+41.25,start,ende,gen.name,{class:'svg-text genus',dy:'0.35em'});
       winkel=ende; gattungsIndex++;
     }
   }
