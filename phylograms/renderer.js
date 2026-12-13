@@ -9,12 +9,15 @@ export function renderPhylogram(container, dataset, options = {}) {
   mounted.get(container)?.destroy();
   const document = container.ownerDocument;
   const d = structuredClone(dataset), ns = 'http://www.w3.org/2000/svg';
+  // Die Voreinstellungen erhalten die bisherige Mohoidae-Darstellung.
+  const darstellung={inselbeschriftung:'bogen',inselUeberstand:20,zeitschritt:2,punktLinienOffset:2.12,punktLinienFallback:3.15,achsenFarbe:'#8293c4',gattungsTextVersatz:true,...d.darstellung};
   const svg = document.createElementNS(ns, 'svg');
   const prefix = 'phylogram-' + (++instanceCount) + '-';
   svg.setAttribute('viewBox', '0 70 1200 785');
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', d.label || 'Stammbaum');
+  if (/^#[0-9a-f]{6}$/i.test(darstellung.achsenFarbe)) svg.style.setProperty('--phylogram-axis-color',darstellung.achsenFarbe);
   container.classList.add('phylogram-view');
   container.replaceChildren(svg);
   let resizeObserver = null;
@@ -51,7 +54,7 @@ export function renderPhylogram(container, dataset, options = {}) {
     if(aussen>innen) {
       // Der Abschluss liegt auf einer zur Grundlinie parallelen Geraden.
       // Innen- und Außenkante setzen ihren jeweiligen Kreisbogen bis dorthin fort.
-      const tiefe=Math.min(20,innen*0.95);
+      const tiefe=Math.min(darstellung.inselUeberstand,innen*0.95);
       const aussenStart=startWinkel+Math.asin(tiefe/aussen);
       const innenStart=startWinkel+Math.asin(tiefe/innen);
       const pa=polar(aussen,aussenStart), pb=polar(aussen,endWinkel);
@@ -63,7 +66,7 @@ export function renderPhylogram(container, dataset, options = {}) {
   });
   d.skala.forEach(time=>{
     const radius=r*(d.alter-time)/d.alter;
-    if(radius>0 && time%2===0) arc(radius,startWinkel,endWinkel,{stroke:'#536090','stroke-width':'0.7',opacity:'0.8',class:'zeitkreis'});
+    if(radius>0 && time%darstellung.zeitschritt===0) arc(radius,startWinkel,endWinkel,{stroke:'#536090','stroke-width':'0.7',opacity:'0.8',class:'zeitkreis'});
   });
   // Die Gruppenflächen liegen über den Zeitkreisen und unter den Stammbaumlinien.
   const gruppenHintergrund=element('g',{});
@@ -89,24 +92,33 @@ export function renderPhylogram(container, dataset, options = {}) {
   function skalaTextPosition(p){return {x:p.x+skalaNormal.x*skalaAbstand,y:p.y+skalaNormal.y*skalaAbstand};}
   for(const time of d.skala){
     const rr=r*(d.alter-time)/d.alter, p=polar(rr,endWinkel);
-    if(rr>0 && time%2===0) arc(rr,endWinkel,endWinkel-7/rr,{stroke:'#536090','stroke-width':'0.7'});
-    if(time%2===0){
+    if(rr>0 && time%darstellung.zeitschritt===0) arc(rr,endWinkel,endWinkel-7/rr,{stroke:'#536090','stroke-width':'0.7'});
+    if(time%darstellung.zeitschritt===0){
       const textPos=skalaTextPosition(p);
       achsenLabel(textPos.x,textPos.y,String(time),false,{class:'svg-text axis','text-anchor':'middle'});
     }
   }
-  const skalaEnde=polar(r,endWinkel), linksEnde=polar(r+63.25,startWinkel);
+  const skalaEnde=polar(r,endWinkel), linksEnde=polar(r+(darstellung.inselbeschriftung==='achse'?56.25:63.25),startWinkel);
   const einheitPos=skalaTextPosition({x:skalaEnde.x+8*skalaRichtung.x,y:skalaEnde.y+8*skalaRichtung.y});
   achsenLabel(einheitPos.x,einheitPos.y,'Millionen Jahre',false,{class:'svg-text axis-title','text-anchor':'start'});
   achsenLabel(linksEnde.x,linksEnde.y+16,'Entstehung von',true,{class:'svg-text axis-title','text-anchor':'start'});
-  // Inselnamen beginnen auf Höhe der Beschriftung „Entstehung von“.
   d.ereignisse.forEach(e=>{
-    const radius=r*(d.alter-e.alter)/d.alter;
-    if(radius<=0 || radius>=r) return;
-    const tiefe=Math.min(14,radius*0.95);
-    const bandStart=startWinkel+Math.asin(tiefe/radius);
-    const text=bogenLabel(radius,bandStart,endWinkel,e.name,{class:'svg-text inselname','text-anchor':'start',dy:'0.35em'});
-    text.querySelector('textPath').setAttribute('startOffset','0');
+    if(darstellung.inselbeschriftung==='achse'){
+      const mitte=r*(d.alter-e.alter)/d.alter,halbbreite=r*(e.breite ?? 0.65)/d.alter/2;
+      const innen=Math.max(0,mitte-halbbreite),aussen=Math.min(r,mitte+halbbreite);
+      if(innen<=0 || aussen<=innen)return;
+      const tiefe=Math.min(16*Math.cos(erweiterung),innen*0.95);
+      const a=polar(aussen,startWinkel+Math.asin(tiefe/aussen));
+      const b=polar(innen,startWinkel+Math.asin(tiefe/innen));
+      achsenLabel((a.x+b.x)/2,(a.y+b.y)/2,e.name,true,{class:'svg-text axis','text-anchor':'middle'});
+    }else{
+      const radius=r*(d.alter-e.alter)/d.alter;
+      if(radius<=0 || radius>=r)return;
+      const tiefe=Math.min(14,radius*0.95);
+      const bandStart=startWinkel+Math.asin(tiefe/radius);
+      const text=bogenLabel(radius,bandStart,endWinkel,e.name,{class:'svg-text inselname','text-anchor':'start',dy:'0.35em'});
+      text.querySelector('textPath').setAttribute('startOffset','0');
+    }
   });
   // Jedes Segment erhält mindestens Platz für seinen Gattungsnamen.
   // Der übrige Platz wird nach Artenzahl verteilt; innerhalb einer Gattung
@@ -166,7 +178,7 @@ export function renderPhylogram(container, dataset, options = {}) {
       gruppenHintergrund.appendChild(hintergrund);
       const flaeche=band(r+26.25,r+56.25,start,ende,{fill:gattungsFarbe,class:'gattungsflaeche',tabindex:'0',role:'button','aria-label':`Gattung ${gen.name} hervorheben`});
       gattungsSegmente.push({flaeche,hintergrund,start,ende,innenRadius:verlaufInnen,beginn,index:gattungsIndex,gattung:gen});
-      if(beschrifteteSegmente.get(gen.name)===gen) bogenLabel(r+41.25,start,ende,gen.name,{class:'svg-text genus',dy:'0.35em'});
+      if(beschrifteteSegmente.get(gen.name)===gen) bogenLabel(r+41.25,start,ende,gen.name,{class:'svg-text genus',...(darstellung.gattungsTextVersatz?{dy:'0.35em'}:{})});
       winkel=ende; gattungsIndex++;
     }
   }
@@ -203,7 +215,7 @@ export function renderPhylogram(container, dataset, options = {}) {
   const verlaufDefs=element('defs',{});
   const hawaii=d.ereignisse.find(ereignis=>ereignis.name==='Hawaii');
   // Rein gestalterisch: Die Punktlinien reichen weiter nach innen als das Hawaii-Band.
-  const punktLinienEnde=hawaii ? hawaii.alter+(hawaii.breite ?? 0.65)/2+2.12 : 3.15;
+  const punktLinienEnde=hawaii ? hawaii.alter+(hawaii.breite ?? 0.65)/2+darstellung.punktLinienOffset : darstellung.punktLinienFallback;
   all.filter(art=>art.ungeklaert).forEach((art,index)=>{
     const innen=polar(r*(d.alter-punktLinienEnde)/d.alter,art.angle), aussen=polar(artenRadius,art.angle);
     const id=`${prefix}unbekannte-art-${index}`;
@@ -244,7 +256,7 @@ export function renderPhylogram(container, dataset, options = {}) {
   const artenPunkte=all.map(s=>{
     const p=polar(artenRadius,s.angle);
     const lebend=s.status==='lebend', sp=s.status==='sp';
-    const kreis=element('circle',{cx:p.x,cy:p.y,r:4,fill:sp?'none':lebend?'#a3b0de':'#ff5100',stroke:sp?'#ff5100':'none','stroke-width':sp?'1.5':'0',class:'artpunkt artenpunkt',tabindex:'0',role:'img','aria-label':sp ? `${s.name}, unbestimmte Form` : `${s.name}, ausgestorben`});
+    const kreis=element('circle',{cx:p.x,cy:p.y,r:4,fill:sp?'none':lebend?'#a3b0de':'#ff5100',stroke:sp?'#ff5100':'none','stroke-width':sp?'1.5':'0',class:'artpunkt artenpunkt',tabindex:'0',role:'img','aria-label':sp ? `${s.name}, unbestimmte Form` : `${s.name}, ${lebend?'lebend':'ausgestorben'}`});
     if (s.speciesId) kreis.setAttribute('data-species-id', s.speciesId);
     kreis.setAttribute('data-species-name', s.name);
     if (!options.onSpeciesEnter) { const titel=element('title',{},kreis); titel.textContent=s.name; }
