@@ -36,5 +36,5 @@
 }
 
 /* Beschriftungen auf ihren Kreisbahnen gegen globale Seitenstile absichern. */
-.phylogram-view text.genus { dominant-baseline: middle; text-anchor: middle; }
-.phylogram-view text.inselname { dominant-baseline: middle; text-anchor: start; }
+.phylogram-view text.genus { dominant-baseline: alphabetic; text-anchor: middle; }
+.phylogram-view text.inselname { dominant-baseline: alphabetic; text-anchor: start; }
