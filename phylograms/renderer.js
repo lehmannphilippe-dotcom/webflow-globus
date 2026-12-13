@@ -165,7 +165,7 @@ export function renderPhylogram(container, dataset, options = {}) {
       const hintergrund=band(verlaufInnen,r+26.25,start,ende,{fill:hoverFarbe(gattungsFarbe,verlaufInnen,r+26.25,gen.arten.every(art=>art.ungeklaert)),opacity:'0',class:'gattungsHervorhebung'});
       gruppenHintergrund.appendChild(hintergrund);
       const flaeche=band(r+26.25,r+56.25,start,ende,{fill:gattungsFarbe,class:'gattungsflaeche',tabindex:'0',role:'button','aria-label':`Gattung ${gen.name} hervorheben`});
-      gattungsSegmente.push({flaeche,hintergrund,start,ende,innenRadius,beginn,index:gattungsIndex,gattung:gen});
+      gattungsSegmente.push({flaeche,hintergrund,start,ende,innenRadius:verlaufInnen,beginn,index:gattungsIndex,gattung:gen});
       if(beschrifteteSegmente.get(gen.name)===gen) bogenLabel(r+41.25,start,ende,gen.name,{class:'svg-text genus'});
       winkel=ende; gattungsIndex++;
     }
