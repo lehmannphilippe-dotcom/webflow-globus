@@ -1,0 +1,895 @@
+{
+  "titel": "Kleidervögel – Abbildung 1",
+  "untertitel": "Campana et al. (2026)",
+  "alter": 6.39,
+  "skala": [
+    6,
+    5,
+    4,
+    3,
+    2,
+    1,
+    0
+  ],
+  "ursprung": "Gemeinsamer Vorfahr",
+  "baum": {
+    "alter": 4.91,
+    "kinder": [
+      {
+        "id": "Melamprosops phaeosoma",
+        "gruppe": "Nicht zugeordnet",
+        "status": "ausgestorben",
+        "unsicher": "ausgestorben oder wahrscheinlich ausgestorben"
+      },
+      {
+        "alter": 4.39,
+        "kinder": [
+          {
+            "alter": 3.96,
+            "kinder": [
+              {
+                "id": "Oreomystis bairdi",
+                "gruppe": "Creepers",
+                "status": "lebend",
+                "unsicher": "kein Kreuz in der Abbildung"
+              },
+              {
+                "alter": 2.33,
+                "kinder": [
+                  {
+                    "id": "Paroreomyza maculata",
+                    "gruppe": "Creepers",
+                    "status": "ausgestorben",
+                    "unsicher": "ausgestorben oder wahrscheinlich ausgestorben"
+                  },
+                  {
+                    "id": "Paroreomyza montana newtoni",
+                    "gruppe": "Creepers",
+                    "status": "lebend",
+                    "unsicher": "kein Kreuz in der Abbildung"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "alter": 3.56,
+            "kinder": [
+              {
+                "alter": 1.58,
+                "kinder": [
+                  {
+                    "id": "Akialoa stejnegeri",
+                    "gruppe": "Nicht zugeordnet",
+                    "status": "ausgestorben",
+                    "unsicher": "ausgestorben oder wahrscheinlich ausgestorben"
+                  },
+                  {
+                    "id": "Akialoa obscura",
+                    "gruppe": "Nicht zugeordnet",
+                    "status": "ausgestorben",
+                    "unsicher": "ausgestorben oder wahrscheinlich ausgestorben"
+                  }
+                ]
+              },
+              {
+                "alter": 3.45,
+                "kinder": [
+                  {
+                    "alter": 3.26,
+                    "kinder": [
+                      {
+                        "alter": 3.09,
+                        "kinder": [
+                          {
+                            "id": "Loxioides bailleui",
+                            "gruppe": "Finchbills",
+                            "status": "lebend",
+                            "unsicher": "kein Kreuz in der Abbildung"
+                          },
+                          {
+                            "alter": 2.07,
+                            "kinder": [
+                              {
+                                "id": "Telespiza cantans",
+                                "gruppe": "Finchbills",
+                                "status": "lebend",
+                                "unsicher": "kein Kreuz in der Abbildung"
+                              },
+                              {
+                                "id": "Telespiza ultima",
+                                "gruppe": "Finchbills",
+                                "status": "lebend",
+                                "unsicher": "kein Kreuz in der Abbildung"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "alter": 2.81,
+                        "kinder": [
+                          {
+                            "id": "Drepanis funerea",
+                            "gruppe": "Nicht zugeordnet",
+                            "status": "ausgestorben",
+                            "unsicher": "ausgestorben oder wahrscheinlich ausgestorben"
+                          },
+                          {
+                            "alter": 1.88,
+                            "kinder": [
+                              {
+                                "id": "Palmeria dolei",
+                                "gruppe": "Red-and-black birds",
+                                "status": "lebend",
+                                "unsicher": "kein Kreuz in der Abbildung"
+                              },
+                              {
+                                "alter": 1.67,
+                                "kinder": [
+                                  {
+                                    "id": "Himatione sanguinea",
+                                    "gruppe": "Red-and-black birds",
+                                    "status": "lebend",
+                                    "unsicher": "kein Kreuz in der Abbildung"
+                                  },
+                                  {
+                                    "id": "Himatione fraithii",
+                                    "gruppe": "Red-and-black birds",
+                                    "status": "ausgestorben",
+                                    "unsicher": "ausgestorben oder wahrscheinlich ausgestorben"
+                                  },
+                                  {
+                                    "id": "Vestiaria coccinea",
+                                    "gruppe": "Red-and-black birds",
+                                    "status": "lebend",
+                                    "unsicher": "kein Kreuz in der Abbildung"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "alter": 3.28,
+                    "kinder": [
+                      {
+                        "alter": 0.47,
+                        "kinder": [
+                          {
+                            "id": "Psittirostra psittacea",
+                            "gruppe": "Green birds",
+                            "status": "ausgestorben",
+                            "unsicher": "ausgestorben oder wahrscheinlich ausgestorben"
+                          },
+                          {
+                            "id": "Dysmorodrepanis munroi",
+                            "gruppe": "Green birds",
+                            "status": "ausgestorben",
+                            "unsicher": "ausgestorben oder wahrscheinlich ausgestorben"
+                          }
+                        ]
+                      },
+                      {
+                        "alter": 2.97,
+                        "kinder": [
+                          {
+                            "alter": 2.82,
+                            "kinder": [
+                              {
+                                "alter": 1.92,
+                                "kinder": [
+                                  {
+                                    "id": "Hemignathus hanapepe",
+                                    "gruppe": "Green birds",
+                                    "status": "ausgestorben",
+                                    "unsicher": "ausgestorben oder wahrscheinlich ausgestorben"
+                                  },
+                                  {
+                                    "id": "Hemignathus wilsoni",
+                                    "gruppe": "Green birds",
+                                    "status": "lebend",
+                                    "unsicher": "kein Kreuz in der Abbildung"
+                                  }
+                                ]
+                              },
+                              {
+                                "alter": 2.56,
+                                "kinder": [
+                                  {
+                                    "id": "Ciridops anna",
+                                    "gruppe": "Green birds",
+                                    "status": "ausgestorben",
+                                    "unsicher": "ausgestorben oder wahrscheinlich ausgestorben"
+                                  },
+                                  {
+                                    "id": "Pseudonestor xanthophrys",
+                                    "gruppe": "Green birds",
+                                    "status": "lebend",
+                                    "unsicher": "kein Kreuz in der Abbildung"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "alter": 2.92,
+                            "kinder": [
+                              {
+                                "id": "Magumma parva",
+                                "gruppe": "Green birds",
+                                "status": "lebend",
+                                "unsicher": "kein Kreuz in der Abbildung"
+                              },
+                              {
+                                "alter": 2.71,
+                                "kinder": [
+                                  {
+                                    "alter": 2.39,
+                                    "kinder": [
+                                      {
+                                        "id": "Loxops mana",
+                                        "gruppe": "Green birds",
+                                        "status": "lebend",
+                                        "unsicher": "kein Kreuz in der Abbildung"
+                                      },
+                                      {
+                                        "alter": 1.58,
+                                        "kinder": [
+                                          {
+                                            "id": "Loxops caeruleirostris",
+                                            "gruppe": "Green birds",
+                                            "status": "lebend",
+                                            "unsicher": "kein Kreuz in der Abbildung"
+                                          },
+                                          {
+                                            "alter": 1.18,
+                                            "kinder": [
+                                              {
+                                                "id": "Loxops coccineus",
+                                                "gruppe": "Green birds",
+                                                "status": "lebend",
+                                                "unsicher": "kein Kreuz in der Abbildung"
+                                              },
+                                              {
+                                                "alter": 0.25,
+                                                "kinder": [
+                                                  {
+                                                    "id": "Loxops ochraceus",
+                                                    "gruppe": "Green birds",
+                                                    "status": "ausgestorben",
+                                                    "unsicher": "ausgestorben oder wahrscheinlich ausgestorben"
+                                                  },
+                                                  {
+                                                    "id": "Loxops wolstenholmei",
+                                                    "gruppe": "Green birds",
+                                                    "status": "ausgestorben",
+                                                    "unsicher": "ausgestorben oder wahrscheinlich ausgestorben"
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "alter": 2.01,
+                                    "kinder": [
+                                      {
+                                        "id": "Chlorodrepanis stejnegeri",
+                                        "gruppe": "Green birds",
+                                        "status": "lebend",
+                                        "unsicher": "kein Kreuz in der Abbildung"
+                                      },
+                                      {
+                                        "alter": 1.86,
+                                        "kinder": [
+                                          {
+                                            "id": "Chlorodrepanis flava",
+                                            "gruppe": "Green birds",
+                                            "status": "lebend",
+                                            "unsicher": "kein Kreuz in der Abbildung"
+                                          },
+                                          {
+                                            "alter": 0.31,
+                                            "kinder": [
+                                              {
+                                                "id": "Chlorodrepanis virens wilsoni",
+                                                "gruppe": "Green birds",
+                                                "status": "lebend",
+                                                "unsicher": "kein Kreuz in der Abbildung"
+                                              },
+                                              {
+                                                "id": "Chlorodrepanis virens virens",
+                                                "gruppe": "Green birds",
+                                                "status": "lebend",
+                                                "unsicher": "kein Kreuz in der Abbildung"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "ereignisse": [
+    {
+      "alter": 5.3,
+      "name": "Kauai",
+      "breite": 0.75
+    },
+    {
+      "alter": 3.85,
+      "name": "Oahu",
+      "breite": 0.4
+    },
+    {
+      "alter": 2.18,
+      "name": "Maui-Nui",
+      "breite": 0.5
+    },
+    {
+      "alter": 0.72,
+      "name": "Hawaii",
+      "breite": 0.6
+    }
+  ],
+  "gruppen": [
+    {
+      "name": "Nicht zugeordnet",
+      "farbe": "#9091a6",
+      "gattungen": [
+        {
+          "name": "Melamprosops",
+          "arten": [
+            {
+              "name": "Melamprosops phaeosoma",
+              "status": "ausgestorben",
+              "unsicher": "ausgestorben oder wahrscheinlich ausgestorben",
+              "speciesId": "melamprosops_phaeosoma"
+            }
+          ]
+        },
+        {
+          "name": "Vangulifer",
+          "unbekanntBis": 3.09,
+          "arten": [
+            {
+              "name": "Vangulifer mirandus",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "vangulifer_mirandus"
+            },
+            {
+              "name": "Vangulifer neophasis",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "vangulifer_neophasis"
+            }
+          ]
+        },
+        {
+          "name": "Xestospiza",
+          "unbekanntBis": 3.09,
+          "arten": [
+            {
+              "name": "Xestospiza conica",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "xestospiza_conica"
+            },
+            {
+              "name": "Xestospiza fastigialis",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "xestospiza_fastigialis"
+            }
+          ]
+        },
+        {
+          "name": "Aidemedia",
+          "unbekanntBis": 3.09,
+          "arten": [
+            {
+              "name": "Aidemedia chascax",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "aidemedia_chascax"
+            },
+            {
+              "name": "Aidemedia lutetiae",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "aidemedia_lutetiae"
+            },
+            {
+              "name": "Aidemedia zanclops",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "aidemedia_zanclops"
+            }
+          ]
+        }
+      ],
+      "beginn": 6.39
+    },
+    {
+      "name": "Creepers",
+      "farbe": "#c9cb90",
+      "gattungen": [
+        {
+          "name": "Oreomystis",
+          "arten": [
+            {
+              "name": "Oreomystis bairdi",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "oreomystis_bairdi"
+            }
+          ]
+        },
+        {
+          "name": "Paroreomyza",
+          "arten": [
+            {
+              "name": "Paroreomyza maculata",
+              "status": "ausgestorben",
+              "unsicher": "ausgestorben oder wahrscheinlich ausgestorben",
+              "speciesId": "paroreomyza_maculata"
+            },
+            {
+              "name": "Paroreomyza montana newtoni",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "paroreomyza_montana_newtoni"
+            }
+          ]
+        }
+      ],
+      "beginn": 3.96
+    },
+    {
+      "name": "Finchbills",
+      "farbe": "#858acd",
+      "gattungen": [
+        {
+          "name": "Loxioides",
+          "arten": [
+            {
+              "name": "Loxioides bailleui",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "loxioides_bailleui"
+            },
+            {
+              "name": "Loxioides kikuchi",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "loxioides_kikuchi"
+            }
+          ],
+          "unbekanntBis": 3.09
+        },
+        {
+          "name": "Telespiza",
+          "arten": [
+            {
+              "name": "Telespiza cantans",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "telespiza_cantans"
+            },
+            {
+              "name": "Telespiza ultima",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "telespiza_ultima"
+            },
+            {
+              "name": "Telespiza persecutrix",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "telespiza_persecutrix"
+            },
+            {
+              "name": "Telespiza ypsilon",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "telespiza_ypsilon"
+            }
+          ],
+          "unbekanntBis": 2.07
+        },
+        {
+          "name": "Chloridops",
+          "unbekanntBis": 3.09,
+          "arten": [
+            {
+              "name": "Chloridops kona",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "chloridops_kona"
+            },
+            {
+              "name": "Chloridops wahi",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "chloridops_wahi"
+            },
+            {
+              "name": "Chloridops regiskongi",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "chloridops_regiskongi"
+            },
+            {
+              "name": "Chloridops sp.",
+              "status": "sp",
+              "ungeklaert": true,
+              "speciesId": "chloridops_sp"
+            }
+          ]
+        },
+        {
+          "name": "Rhodacanthis",
+          "unbekanntBis": 3.09,
+          "arten": [
+            {
+              "name": "Rhodacanthis flaviceps",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "rhodacanthis_flaviceps"
+            },
+            {
+              "name": "Rhodacanthis palmeri",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "rhodacanthis_palmeri"
+            },
+            {
+              "name": "Rhodacanthis forfex",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "rhodacanthis_forfex"
+            },
+            {
+              "name": "Rhodacanthis litotes",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "rhodacanthis_litotes"
+            }
+          ]
+        }
+      ],
+      "beginn": 3.09
+    },
+    {
+      "name": "Red-and-black birds",
+      "farbe": "#c89a9a",
+      "gattungen": [
+        {
+          "name": "Drepanis",
+          "arten": [
+            {
+              "name": "Drepanis funerea",
+              "status": "ausgestorben",
+              "unsicher": "ausgestorben oder wahrscheinlich ausgestorben",
+              "speciesId": "drepanis_funerea"
+            },
+            {
+              "name": "Drepanis pacifica",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "drepanis_pacifica"
+            }
+          ]
+        },
+        {
+          "name": "Palmeria",
+          "arten": [
+            {
+              "name": "Palmeria dolei",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "palmeria_dolei"
+            }
+          ]
+        },
+        {
+          "name": "Himatione",
+          "arten": [
+            {
+              "name": "Himatione sanguinea",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "himatione_sanguinea"
+            },
+            {
+              "name": "Himatione fraithii",
+              "status": "ausgestorben",
+              "unsicher": "ausgestorben oder wahrscheinlich ausgestorben",
+              "speciesId": "himatione_fraithii"
+            }
+          ]
+        },
+        {
+          "name": "Vestiaria",
+          "arten": [
+            {
+              "name": "Vestiaria coccinea",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "vestiaria_coccinea"
+            }
+          ]
+        }
+      ],
+      "beginn": 2.81
+    },
+    {
+      "name": "Green birds",
+      "farbe": "#a4c097",
+      "gattungen": [
+        {
+          "name": "Psittirostra",
+          "arten": [
+            {
+              "name": "Psittirostra psittacea",
+              "status": "ausgestorben",
+              "unsicher": "ausgestorben oder wahrscheinlich ausgestorben",
+              "speciesId": "psittirostra_psittacea"
+            }
+          ]
+        },
+        {
+          "name": "Dysmorodrepanis",
+          "arten": [
+            {
+              "name": "Dysmorodrepanis munroi",
+              "status": "ausgestorben",
+              "unsicher": "ausgestorben oder wahrscheinlich ausgestorben",
+              "speciesId": "dysmorodrepanis_munroi"
+            }
+          ]
+        },
+        {
+          "name": "Hemignathus",
+          "arten": [
+            {
+              "name": "Hemignathus hanapepe",
+              "status": "ausgestorben",
+              "unsicher": "ausgestorben oder wahrscheinlich ausgestorben",
+              "speciesId": "hemignathus_hanapepe"
+            },
+            {
+              "name": "Hemignathus wilsoni",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "hemignathus_wilsoni"
+            },
+            {
+              "name": "Hemignathus affinis",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "hemignathus_affinis"
+            },
+            {
+              "name": "Hemignathus lucidus",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "hemignathus_lucidus"
+            },
+            {
+              "name": "Hemignathus vorpalis",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "hemignathus_vorpalis"
+            }
+          ]
+        },
+        {
+          "name": "Akialoa",
+          "arten": [
+            {
+              "name": "Akialoa stejnegeri",
+              "status": "ausgestorben",
+              "unsicher": "ausgestorben oder wahrscheinlich ausgestorben",
+              "speciesId": "akialoa_stejnegeri"
+            },
+            {
+              "name": "Akialoa obscura",
+              "status": "ausgestorben",
+              "unsicher": "ausgestorben oder wahrscheinlich ausgestorben",
+              "speciesId": "akialoa_obscura"
+            },
+            {
+              "name": "Akialoa ellisiana",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "akialoa_ellisiana"
+            },
+            {
+              "name": "Akialoa lanaiensis",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "akialoa_lanaiensis"
+            },
+            {
+              "name": "Akialoa upupirostris",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "akialoa_upupirostris"
+            },
+            {
+              "name": "Akialoa sp.",
+              "status": "sp",
+              "ungeklaert": true,
+              "speciesId": "akialoa_sp"
+            }
+          ],
+          "unbekanntBis": 1.58
+        },
+        {
+          "name": "Ciridops",
+          "arten": [
+            {
+              "name": "Ciridops anna",
+              "status": "ausgestorben",
+              "unsicher": "ausgestorben oder wahrscheinlich ausgestorben",
+              "speciesId": "ciridops_anna"
+            },
+            {
+              "name": "Ciridops tenax",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "ciridops_tenax"
+            },
+            {
+              "name": "Ciridops sp. (Oʻahu)",
+              "status": "sp",
+              "ungeklaert": true,
+              "speciesId": "ciridops_sp_o_ahu"
+            }
+          ]
+        },
+        {
+          "name": "Pseudonestor",
+          "arten": [
+            {
+              "name": "Pseudonestor xanthophrys",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "pseudonestor_xanthophrys"
+            }
+          ]
+        },
+        {
+          "name": "Magumma",
+          "arten": [
+            {
+              "name": "Magumma parva",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "magumma_parva"
+            }
+          ]
+        },
+        {
+          "name": "Loxops",
+          "arten": [
+            {
+              "name": "Loxops mana",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "loxops_mana"
+            },
+            {
+              "name": "Loxops caeruleirostris",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "loxops_caeruleirostris"
+            },
+            {
+              "name": "Loxops coccineus",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "loxops_coccineus"
+            },
+            {
+              "name": "Loxops ochraceus",
+              "status": "ausgestorben",
+              "unsicher": "ausgestorben oder wahrscheinlich ausgestorben",
+              "speciesId": "loxops_ochraceus"
+            },
+            {
+              "name": "Loxops wolstenholmei",
+              "status": "ausgestorben",
+              "unsicher": "ausgestorben oder wahrscheinlich ausgestorben",
+              "speciesId": "loxops_wolstenholmei"
+            }
+          ]
+        },
+        {
+          "name": "Viridonia",
+          "arten": [
+            {
+              "name": "Viridonia sagittirostris",
+              "status": "ausgestorben",
+              "ungeklaert": true,
+              "speciesId": "viridonia_sagittirostris"
+            }
+          ]
+        },
+        {
+          "name": "Chlorodrepanis",
+          "arten": [
+            {
+              "name": "Chlorodrepanis stejnegeri",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "chlorodrepanis_stejnegeri"
+            },
+            {
+              "name": "Chlorodrepanis flava",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "chlorodrepanis_flava"
+            },
+            {
+              "name": "Chlorodrepanis virens wilsoni",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "chlorodrepanis_virens_wilsoni"
+            },
+            {
+              "name": "Chlorodrepanis virens virens",
+              "status": "lebend",
+              "unsicher": "kein Kreuz in der Abbildung",
+              "speciesId": "chlorodrepanis_virens_virens"
+            }
+          ]
+        }
+      ],
+      "beginn": 3.56
+    }
+  ],
+  "schemaVersion": 1,
+  "familyKey": "drepanidini",
+  "label": "Stammbaum der hawaiischen Kleidervögel",
+  "source": {
+    "title": "PNAS 2536533123, Abbildung 1",
+    "authors": "Campana et al.",
+    "year": 2026,
+    "doi": "10.1073/pnas.2536533123",
+    "notes": "Arbeitsstand: Knoten und Zeiten manuell aus Abbildung 1 übertragen; ergänzte punktierte Arten haben keine gesicherte Baumposition oder Abspaltungszeit. Rot markierte Originaltaxa bedeuten ausgestorben oder wahrscheinlich ausgestorben. Der aktuelle Status und die Zuordnung ergänzter Arten sind nicht unabhängig geprüft. Einige Dreiecke wurden schematisch aufgelöst; Inselalter sind angenähert. Die Art-IDs sind lokale Integrationsvorschläge und müssen mit der Website abgeglichen werden."
+  },
+  "darstellung": {
+    "inselbeschriftung": "achse",
+    "inselUeberstand": 14,
+    "zeitschritt": 1,
+    "punktLinienOffset": 0.12,
+    "punktLinienFallback": 1.15,
+    "achsenFarbe": "#8595cd",
+    "gattungsTextVersatz": false
+  }
+}
