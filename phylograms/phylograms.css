@@ -34,3 +34,7 @@
 @media (prefers-reduced-motion: reduce) {
   .phylogram-view .inselflaeche, .phylogram-view .gruppenHervorhebung, .phylogram-view .gattungsHervorhebung, .phylogram-view circle.artenpunkt { transition: none; }
 }
+
+/* Beschriftungen auf ihren Kreisbahnen gegen globale Seitenstile absichern. */
+.phylogram-view text.genus { dominant-baseline: middle; text-anchor: middle; }
+.phylogram-view text.inselname { dominant-baseline: middle; text-anchor: start; }
