@@ -1842,6 +1842,60 @@
   const rangePopupText = rangePopup.querySelector('.rh-text');
   document.body.appendChild(rangePopup);
 
+  let rangePopupTimer = 0;
+  let rangePopupTarget = null;
+  let rangePopupPosition = null;
+  const rangePopupReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function dismissRangePopup(immediate = false) {
+    clearTimeout(rangePopupTimer);
+    rangePopupTimer = 0;
+    rangePopupTarget = null;
+    rangePopup.classList.remove('is-entering');
+    rangePopup.classList.toggle('is-leaving', !immediate && !rangePopupReducedMotion());
+    rangePopup.setAttribute('aria-hidden', 'true');
+    if (immediate || rangePopup.hidden || rangePopupReducedMotion()) {
+      rangePopup.hidden = true;
+      rangePopup.classList.remove('is-leaving');
+      return;
+    }
+    rangePopupTimer = setTimeout(() => {
+      rangePopupTimer = 0;
+      rangePopup.hidden = true;
+      rangePopup.classList.remove('is-leaving');
+    }, 140);
+  }
+
+  function presentRangePopup(target, position) {
+    // Keep the latest pointer position, including while another popup exits.
+    rangePopupPosition = { x: position.x, y: position.y };
+    if (rangePopupTarget === target) {
+      if (!rangePopupTimer) positionRangePopup(rangePopupPosition);
+      return;
+    }
+    const replacing = !rangePopup.hidden;
+    dismissRangePopup();
+    clearTimeout(rangePopupTimer);
+    rangePopupTarget = target;
+    const enter = () => {
+      rangePopupTimer = 0;
+      if (rangePopupTarget !== target) return;
+      rangePopupTitle.textContent = target.content.title ?? '';
+      rangePopupTitle.hidden = target.content.title === null;
+      rangePopupText.textContent = target.content.text ?? '';
+      rangePopupText.hidden = target.content.text === null;
+      rangePopup.style.setProperty('--rh-color', target.color);
+      rangePopup.classList.remove('is-entering', 'is-leaving');
+      rangePopup.hidden = false;
+      rangePopup.setAttribute('aria-hidden', 'false');
+      positionRangePopup(rangePopupPosition);
+      void rangePopup.offsetWidth;
+      rangePopup.classList.add('is-entering');
+    };
+    if (replacing && !rangePopupReducedMotion()) rangePopupTimer = setTimeout(enter, 140);
+    else enter();
+  }
+
   function rangePopupContent(title, text) {
     // Placeholder text is intentional content; only null/missing fields are absent.
     const clean = value => value == null ? null : String(value);
@@ -1852,11 +1906,10 @@
   function registerRangeAreas(ds, key, item) {
     const content = item.range_popups?.[key];
     const color = CONFIG.RANGES_STYLE[key]?.fill?.toCssColorString();
+    // All polygon/outline pieces of one range share one hover identity.
+    const target = { kind: 'area', color, content: rangePopupContent(content?.title, content?.text) };
     for (const entity of ds.entities.values) if (entity.polygon || entity.polyline) {
-      rangeHoverTargets.set(entity, {
-        kind: 'area', color,
-        content: rangePopupContent(content?.title, content?.text)
-      });
+      rangeHoverTargets.set(entity, target);
     }
   }
 
@@ -1899,7 +1952,7 @@
     animateRangeSpot(hoveredRange, false, immediate);
     hoveredRange = null;
     rangeTapActive = false;
-    rangePopup.hidden = true;
+    dismissRangePopup(immediate);
     if (immediate) {
       // A shrinking point can belong to a collection about to be cleared.
       for (const [point, raf] of rangeSpotAnimations) {
@@ -1935,7 +1988,8 @@
     const bottom = Math.min(innerHeight - margin, canvas.bottom - margin);
     rangePopup.style.maxWidth = `${Math.max(1, right - left)}px`;
     rangePopup.style.maxHeight = `${Math.max(1, bottom - top)}px`;
-    const box = rangePopup.getBoundingClientRect();
+    // Layout dimensions stay stable while the popup scales in/out.
+    const box = { width: rangePopup.offsetWidth, height: rangePopup.offsetHeight };
     const x = canvas.left + position.x, y = canvas.top + position.y;
     const preferredX = x + 14 + box.width <= right ? x + 14 : x - box.width - 14;
     const preferredY = y + 14 + box.height <= bottom ? y + 14 : y - box.height - 14;
@@ -1960,14 +2014,8 @@
       hoveredRange = target;
       animateRangeSpot(target, true);
     }
-    if (!target.content) { rangePopup.hidden = true; return true; }
-    rangePopupTitle.textContent = target.content.title ?? '';
-    rangePopupTitle.hidden = target.content.title === null;
-    rangePopupText.textContent = target.content.text ?? '';
-    rangePopupText.hidden = target.content.text === null;
-    rangePopup.style.setProperty('--rh-color', target.color);
-    rangePopup.hidden = false;
-    positionRangePopup(position);
+    if (!target.content) { dismissRangePopup(); return true; }
+    presentRangePopup(target, position);
     return true;
   }
 
