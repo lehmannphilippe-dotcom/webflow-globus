@@ -1391,6 +1391,21 @@ body.panel-open #globe { transform: none; }
   overflow-wrap: anywhere;
   pointer-events: auto;
 }
+#range-hover-popup.is-entering {
+  animation: group-card-image-pop 220ms cubic-bezier(.2, .8, .25, 1) both;
+}
+#range-hover-popup.is-leaving {
+  pointer-events: none;
+  animation: range-popup-out 140ms ease-in both;
+}
+@keyframes range-popup-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #range-hover-popup.is-entering,
+  #range-hover-popup.is-leaving { animation: none; }
+}
 #range-hover-popup[hidden] { display: none; }
 #range-hover-popup .rh-title { margin: 0; color: var(--rh-color); font: 400 16px/22px "Rubik Variablefont Wght", sans-serif; }
 #range-hover-popup .rh-title:not([hidden]) + .rh-text:not([hidden]) { margin-top: 4px; }
