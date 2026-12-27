@@ -1392,7 +1392,11 @@ body.panel-open #globe { transform: none; }
   pointer-events: auto;
 }
 #range-hover-popup.is-entering {
-  animation: group-card-image-pop 220ms cubic-bezier(.2, .8, .25, 1) both;
+  animation: range-popup-in 220ms cubic-bezier(.2, .8, .25, 1) both;
+}
+@keyframes range-popup-in {
+  from { opacity: 0; transform: scale(.92); }
+  to { opacity: 1; transform: scale(1); }
 }
 #range-hover-popup.is-leaving {
   pointer-events: none;
@@ -1400,7 +1404,7 @@ body.panel-open #globe { transform: none; }
 }
 @keyframes range-popup-out {
   from { opacity: 1; transform: scale(1); }
-  to { opacity: 0; transform: scale(.08); }
+  to { opacity: 0; transform: scale(.92); }
 }
 @media (prefers-reduced-motion: reduce) {
   #range-hover-popup.is-entering,
