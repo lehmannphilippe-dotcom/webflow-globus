@@ -864,6 +864,7 @@
 
     const image = DOM.panelImg;
     const wrapper = ensurePanelImagePlaceholder();
+    updateSpFormCaption(wrapper, item);
     const panelUrl = item?.images?.panel || CONFIG.DEFAULT_PANEL_IMG;
     const requestId = ++panelImageRequestId;
     const isCurrent = () => requestId === panelImageRequestId && activeSpeciesItem === item;
@@ -921,6 +922,34 @@
   function isSpForm(item) {
     const lat = (item?.name?.lat || "").toString().trim().toLowerCase();
     return /\bsp\.\s*$/.test(lat);
+  }
+
+  // Only unidentified sp. forms receive this HTML caption. Images remain data-owned.
+  function updateSpFormCaption(host, item) {
+    if (!host) return;
+    const enabled = isSpForm(item);
+    host.classList.toggle('has-sp-form-caption', enabled);
+    const existing = host.querySelector('.sp-form-caption');
+    if (!enabled) { existing?.remove(); return; }
+    if (existing) return;
+    const caption = document.createElement('div'); caption.className = 'sp-form-caption';
+    const title = document.createElement('p'); title.className = 'sp-form-caption__title';
+    title.append(document.createTextNode('Mögliche'), document.createElement('br'), document.createTextNode('eigenständige Art'));
+    const description = document.createElement('p'); description.className = 'sp-form-caption__description';
+    description.textContent = 'Vorhandene Fossilien reichen für eine sichere Bestimmung nicht aus.';
+    caption.append(title, description); host.appendChild(caption);
+  }
+
+  function prepareSpFormCardImage(image, item) {
+    if (!image || !isSpForm(item)) return;
+    let host = image;
+    // Webflow supports both background-image blocks and actual <img> elements.
+    if (image.tagName === 'IMG') {
+      host = document.createElement('div'); host.className = 'sp-form-card-image';
+      image.parentNode.insertBefore(host, image); host.appendChild(image);
+    }
+    host.classList.add('sp-form-card-visual');
+    updateSpFormCaption(host, item);
   }
 
   function getAIReferenceType(item) {
@@ -3220,6 +3249,7 @@
     card.removeAttribute("aria-hidden");
 
     const imgEl = card.querySelector(".card-image");
+    prepareSpFormCardImage(imgEl, item);
     const nameDeEl = card.querySelector(".card-name-de");
     const nameLatEl = card.querySelector(".card-name-lat");
     const extDateEl = card.querySelector(
