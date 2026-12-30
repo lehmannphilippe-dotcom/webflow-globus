@@ -692,7 +692,7 @@
       if (token !== hawaiiFlightToken) return;
       hawaiiFlightActive = false;
       hawaiiOverviewLocked = complete;
-      controls.enableInputs = !introActive && !document.body.classList.contains('panel-open');
+      syncMapInteraction();
     };
     try {
       viewer.resize();
@@ -1755,6 +1755,7 @@
       requestViewerResize();
       scheduleHawaiiReframe();
       scheduleSpeciesReframe();
+      syncMapInteraction();
       updateCardRailTitleLayout(DOM.genusCards);
       updateCardRailTitleLayout(DOM.familyCards);
       updateFamilyGenusStickyTracks(DOM.familyCards);
@@ -1778,22 +1779,27 @@
     if (theme) theme.content = document.body.classList.contains('panel-open') && innerWidth <= 860 ? '#121641' : '#04052a';
   }
 
+  function syncMapInteraction() {
+    const panelOpen = document.body.classList.contains('panel-open');
+    const desktopMap = innerWidth > 860 && !document.body.classList.contains('family-tree-open');
+    if (viewer?.scene?.screenSpaceCameraController) {
+      viewer.scene.screenSpaceCameraController.enableInputs = activeView === 'globe'
+        && !introActive && !hawaiiFlightActive && !hawaiiFlightPending
+        && (!panelOpen || desktopMap);
+    }
+  }
+
   function setPanelOpen(open) {
     if (open && activeView === 'cards') cancelTimelineViewTransition();
     document.getElementById('species-browser')?.toggleAttribute('inert', open || activeView !== 'cards');
     if (open) {
       updatePanelShiftVar();
       document.body.classList.add("panel-open");
-      if (viewer?.scene?.screenSpaceCameraController) {
-        viewer.scene.screenSpaceCameraController.enableInputs = false;
-      }
     } else {
       document.body.classList.remove("panel-open");
       document.body.style.setProperty("--panel-shift", "0px");
-      if (viewer?.scene?.screenSpaceCameraController) {
-        viewer.scene.screenSpaceCameraController.enableInputs = activeView === "globe" && !introActive && !hawaiiFlightActive && !hawaiiFlightPending;
-      }
     }
+    syncMapInteraction();
     if (!open) { timelinePanelRecords = null; timelineTappedColumnKey = null; }
     updatePanelTheme();
     if (document.getElementById('species-browser')) {
@@ -2263,7 +2269,7 @@
     if (!positions.length) return;
     const canvas = viewer.scene.canvas;
     const target = speciesDestination(positions, canvas.clientWidth, canvas.clientHeight,
-      activeGroupPanel?.offsetWidth || DOM.panelEl?.offsetWidth || 0, viewer.camera.frustum, 1.2);
+      activeGroupPanel?.offsetWidth || DOM.panelEl?.offsetWidth || 0, viewer.camera.frustum, DETAIL_MAP_CONTEXT_SCALE);
     viewer.camera.cancelFlight();
     viewer.camera.flyTo({ ...target,
       duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : SPECIES_FLIGHT_SECONDS,
@@ -2277,6 +2283,8 @@
   let speciesFlightToken = 0;
   let speciesResizeTimer = 0;
   const SPECIES_FLIGHT_SECONDS = 1.5;
+  // Species, genus and family views use the same amount of map context.
+  const DETAIL_MAP_CONTEXT_SCALE = 1.2;
 
   const speciesDesktop = () => innerWidth > 860;
 
@@ -2435,8 +2443,7 @@
     if (!positions.length) { if (openPanel) setPanelOpen(true); return; }
     const canvas = viewer.scene.canvas;
     const target = speciesDestination(positions, canvas.clientWidth, canvas.clientHeight,
-      DOM.panelEl?.offsetWidth || 0, viewer.camera.frustum, null,
-      speciesFocusPositions(speciesRangeGroups(), positions));
+      DOM.panelEl?.offsetWidth || 0, viewer.camera.frustum, DETAIL_MAP_CONTEXT_SCALE);
     const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : SPECIES_FLIGHT_SECONDS;
     if (openPanel) setPanelOpen(true);
     viewer.camera.flyTo({ ...target,
@@ -3097,6 +3104,7 @@
     if (next === 'map') {
       // Rebuild the map under the fading layer; retain the SVG until the exit finishes.
       document.body.classList.remove('family-tree-open');
+      syncMapInteraction();
       document.body.style.removeProperty('--family-tree-panel-width');
       const restoringPanel = animateFamilyPanelWidth(previousPanelWidth);
       syncFamilyPresentationLayout();
@@ -3112,6 +3120,7 @@
     rememberSpeciesView(); ++speciesFlightToken; viewer.camera.cancelFlight();
     activeGroupItems = null; activeGroupPanel = null; inDetailMode = true;
     document.body.classList.add('family-tree-open');
+    syncMapInteraction();
     if (ui.viewport.hidden) {
       ui.backdrop.style.opacity = '0';
       ui.surface.style.transform = 'translateX(-100vw)';
@@ -4716,7 +4725,7 @@ function renderFamilyCards(speciesList = []) {
       DOM.globeHost.removeAttribute('aria-hidden'); DOM.globeHost.removeAttribute('inert');
       viewer.useDefaultRenderLoop = true; viewer.resize();
       if (overviewCameraSnapshot) viewer.camera.setView({ destination: overviewCameraSnapshot.destination, orientation: { direction: overviewCameraSnapshot.direction, up: overviewCameraSnapshot.up } });
-      viewer.scene.screenSpaceCameraController.enableInputs = !introActive;
+      syncMapInteraction();
       viewer.scene.requestRender?.();
     }
   }
