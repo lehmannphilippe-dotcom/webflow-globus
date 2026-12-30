@@ -1415,14 +1415,10 @@ body.panel-open #globe { transform: none; }
 #range-hover-popup .rh-title:not([hidden]) + .rh-text:not([hidden]) { margin-top: 4px; }
 #range-hover-popup .rh-text { margin: 0; color: #7da1da; font: 300 14px/22px "Rubik Variablefont Wght", sans-serif; white-space: pre-line; }
 @media (max-width: 860px) { #range-hover-popup { display: none; } }
-/* Let Cesium receive pointer movement through the otherwise blocking backdrop. */
+/* The visible detail map stays interactive, including one-species genera.
+   Mobile full-screen panels and the timeline retain their blocking backdrop. */
 @media (min-width: 861px) {
-  body.panel-open.range-hover-enabled .info-overlay { pointer-events: none !important; }
-}
-
-/* Family/genus species markers receive native Cesium hover/click through the backdrop. */
-@media (min-width: 861px) {
-  body.panel-open.group-marker-interaction .info-overlay { pointer-events: none !important; }
+  body.panel-open:not(.globe-cards-view):not(.family-tree-open) .info-overlay { pointer-events: none !important; }
   body.group-marker-interaction #species-tooltip { z-index: 19 !important; pointer-events: none !important; }
 }
 
