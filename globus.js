@@ -1821,8 +1821,7 @@
   let activeGroupPanel = null;
 
   function groupMarkersVisible() {
-    return activeGroupItems !== null && activeGroupItems.length > 0
-      && (activeGroupPanel === DOM.familyPanel || activeGroupItems.length > 1);
+    return activeGroupItems !== null && activeGroupItems.length > 0;
   }
 
   const rangePoints = viewer.scene.primitives.add(
@@ -2251,8 +2250,8 @@
       const point = points.get(i);
       if (point.show && point.position) positions.push(point.position);
     }
-    // A one-species genus has no visible marker. If it also has no areas,
-    // still use its location to frame the map without drawing a point.
+    // If no drawable geometry or marker is available for a one-species group,
+    // still use its location to frame the map.
     if (!positions.length && activeGroupItems?.length === 1) {
       const location = activeGroupItems[0].location;
       if (location?.lng != null && location?.lat != null) {
